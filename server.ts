@@ -343,6 +343,449 @@ ${contextSummary ? `บริบทเพิ่มเติมจากสิ่
   }
 });
 
+/* ============================================================================
+   YOUTUBE MUSIC SEARCH API (3-Tier Resilient Backend: InnerTube -> HTML -> Fallback)
+   ============================================================================ */
+
+const MUSIC_SEARCH_TIMEOUT_MS = 8000;
+const VALID_YT_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const YT_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+interface MusicSearchResultItem {
+  videoId: string;
+  title: string;
+  channel: string;
+  duration: string;
+  thumbnail: string;
+}
+
+interface MusicSearchCacheEntry {
+  results: MusicSearchResultItem[];
+  source: 'innertube' | 'html' | 'fallback';
+  expiresAt: number;
+}
+
+const musicSearchCache = new Map<string, MusicSearchCacheEntry>();
+const MUSIC_CACHE_TTL_MS = 5 * 60 * 1000;
+const MUSIC_CACHE_MAX_SIZE = 80;
+
+const CURATED_EMBEDDABLE_FALLBACKS: Array<MusicSearchResultItem & { tags: string[] }> = [
+  {
+    videoId: 'jfKfPfyJRdk',
+    title: 'lofi hip hop radio - beats to relax/study to',
+    channel: 'Lofi Girl',
+    duration: 'สด',
+    thumbnail: 'https://i.ytimg.com/vi/jfKfPfyJRdk/mqdefault.jpg',
+    tags: ['lofi', 'lo-fi', 'อ่านหนังสือ', 'chill', 'relax', 'study', 'ชิล', 'ไทย'],
+  },
+  {
+    videoId: '28KRPhVzCus',
+    title: 'lofi hip hop radio - beats to sleep/chill to',
+    channel: 'Lofi Girl',
+    duration: 'สด',
+    thumbnail: 'https://i.ytimg.com/vi/28KRPhVzCus/mqdefault.jpg',
+    tags: ['sleep', 'นอน', 'ก่อนนอน', 'lofi', 'lo-fi', 'chill', 'กลางคืน', 'ยามดึก'],
+  },
+  {
+    videoId: 'lCOF9LN_Zxs',
+    title: 'Peaceful Piano & Soft Rain — ดนตรีเปียโนคลอเสียงฝนผ่อนคลาย',
+    channel: 'Soothing Relaxation',
+    duration: '3:01:20',
+    thumbnail: 'https://i.ytimg.com/vi/lCOF9LN_Zxs/mqdefault.jpg',
+    tags: ['piano', 'เปียโน', 'rain', 'ฝน', 'เสียงฝน', 'ผ่อนคลาย', 'ก่อนนอน'],
+  },
+  {
+    videoId: '77ZozI0rw7w',
+    title: 'Relaxing Studio Piano Music — เปียโนบรรเลงอบอุ่นสบายใจ',
+    channel: 'Soothing Relaxation',
+    duration: '3:05:12',
+    thumbnail: 'https://i.ytimg.com/vi/77ZozI0rw7w/mqdefault.jpg',
+    tags: ['ghibli', 'studio', 'piano', 'เปียโน', 'ผ่อนคลาย', 'อบอุ่น'],
+  },
+  {
+    videoId: '4xDzrJKXOOY',
+    title: 'synthwave radio - beats to chill/game to',
+    channel: 'Lofi Girl',
+    duration: 'สด',
+    thumbnail: 'https://i.ytimg.com/vi/4xDzrJKXOOY/mqdefault.jpg',
+    tags: ['chill', 'night', 'ยามดึก', 'lofi', 'lo-fi', 'ฟังสบาย'],
+  },
+  {
+    videoId: 'DWcJFNfaw9c',
+    title: 'Quiet Rain & Soft Ambience — เสียงฝนเบาๆ สำหรับพักใจก่อนนอน',
+    channel: 'Ambient Relaxation',
+    duration: '2:00:00',
+    thumbnail: 'https://i.ytimg.com/vi/DWcJFNfaw9c/mqdefault.jpg',
+    tags: ['rain', 'ฝน', 'เสียงฝน', 'ก่อนนอน', 'sleep', 'ธรรมชาติ'],
+  },
+  {
+    videoId: 'rUxyKA_-grg',
+    title: 'Warm Acoustic Guitar & Coffee — กีตาร์โปร่งฟังสบายยามดึก',
+    channel: 'Cozy Acoustic',
+    duration: '1:42:15',
+    thumbnail: 'https://i.ytimg.com/vi/rUxyKA_-grg/mqdefault.jpg',
+    tags: ['acoustic', 'กีตาร์', 'ยามดึก', 'ฟังสบาย', 'เพลงไทย', 'สบาย'],
+  },
+  {
+    videoId: '5yx6BWlEVcY',
+    title: 'Chillhop Radio - jazzy & lofi hip hop beats',
+    channel: 'Chillhop Music',
+    duration: 'สด',
+    thumbnail: 'https://i.ytimg.com/vi/5yx6BWlEVcY/mqdefault.jpg',
+    tags: ['lofi', 'lo-fi', 'jazz', 'อ่านหนังสือ', 'chill', 'ฟังสบาย'],
+  },
+  {
+    videoId: '1ZYbU82GVz4',
+    title: 'Flying — Relaxing Sleep Music & Soft Strings',
+    channel: 'Soothing Relaxation',
+    duration: '3:08:50',
+    thumbnail: 'https://i.ytimg.com/vi/1ZYbU82GVz4/mqdefault.jpg',
+    tags: ['sleep', 'ผ่อนคลาย', 'ก่อนนอน', 'piano', 'เปียโน', 'พักใจ'],
+  },
+  {
+    videoId: '36YnV9STBqc',
+    title: 'The Good Life Radio — Soft Chill & Warm Acoustic Mix',
+    channel: 'The Good Life Radio',
+    duration: 'สด',
+    thumbnail: 'https://i.ytimg.com/vi/36YnV9STBqc/mqdefault.jpg',
+    tags: ['acoustic', 'chill', 'ฟังสบาย', 'เพลงไทย', 'relax', 'lofi'],
+  },
+];
+
+function getFallbackTracks(query: string): MusicSearchResultItem[] {
+  const normalized = query.toLowerCase();
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+
+  const scored = CURATED_EMBEDDABLE_FALLBACKS.map((item, idx) => {
+    let score = 0;
+    const haystack = `${item.title} ${item.channel} ${item.tags.join(' ')}`.toLowerCase();
+    for (const token of tokens) {
+      if (haystack.includes(token)) {
+        score += 2;
+      }
+    }
+    return { item, score, idx };
+  });
+
+  scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.idx - b.idx));
+  return scored.slice(0, 10).map(({ item }) => ({
+    videoId: item.videoId,
+    title: stripUnicodeEmoji(item.title),
+    channel: stripUnicodeEmoji(item.channel),
+    duration: item.duration,
+    thumbnail: item.thumbnail,
+  }));
+}
+
+function readYtText(node: unknown): string {
+  if (!node || typeof node !== 'object') return '';
+  const obj = node as Record<string, unknown>;
+  if (typeof obj.simpleText === 'string') {
+    return obj.simpleText;
+  }
+  if (Array.isArray(obj.runs)) {
+    return obj.runs
+      .map((run) => (run && typeof run === 'object' && typeof (run as Record<string, unknown>).text === 'string'
+        ? (run as Record<string, unknown>).text
+        : ''))
+      .join('');
+  }
+  if (typeof obj.content === 'string') {
+    return obj.content;
+  }
+  return '';
+}
+
+function extractVideosFromYoutubeData(root: unknown, limit = 10): MusicSearchResultItem[] {
+  const results: MusicSearchResultItem[] = [];
+  const seenIds = new Set<string>();
+
+  const pushVideo = (videoId: unknown, rawTitle: string, rawChannel: string, rawDuration: string) => {
+    if (results.length >= limit) return;
+    if (typeof videoId !== 'string' || !VALID_YT_VIDEO_ID.test(videoId)) return;
+    if (seenIds.has(videoId)) return;
+
+    const title = stripUnicodeEmoji(rawTitle).slice(0, 160);
+    if (!title) return;
+
+    seenIds.add(videoId);
+    const channel = stripUnicodeEmoji(rawChannel).slice(0, 80) || 'YouTube';
+    const duration = stripUnicodeEmoji(rawDuration).slice(0, 20) || 'เพลง';
+
+    results.push({
+      videoId,
+      title,
+      channel,
+      duration,
+      thumbnail: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+    });
+  };
+
+  // Iterative stack traversal with depth/node cap so malformed payloads never hang
+  const stack: unknown[] = [root];
+  let visited = 0;
+  const MAX_VISITED = 15000;
+
+  while (stack.length > 0 && results.length < limit && visited < MAX_VISITED) {
+    visited += 1;
+    const current = stack.pop();
+    if (!current || typeof current !== 'object') continue;
+
+    if (Array.isArray(current)) {
+      for (let i = current.length - 1; i >= 0; i -= 1) {
+        stack.push(current[i]);
+      }
+      continue;
+    }
+
+    const obj = current as Record<string, unknown>;
+
+    if (obj.videoRenderer && typeof obj.videoRenderer === 'object') {
+      const vr = obj.videoRenderer as Record<string, unknown>;
+      const title = readYtText(vr.title);
+      const channel =
+        readYtText(vr.ownerText) ||
+        readYtText(vr.longBylineText) ||
+        readYtText(vr.shortBylineText);
+      const duration =
+        readYtText(vr.lengthText) ||
+        (Array.isArray(vr.badges) &&
+        vr.badges.some((b) =>
+          JSON.stringify(b).toLowerCase().includes('live')
+        )
+          ? 'สด'
+          : '');
+      pushVideo(vr.videoId, title, channel, duration);
+      continue;
+    }
+
+    // Newer YouTube lockupViewModel format support
+    if (obj.lockupViewModel && typeof obj.lockupViewModel === 'object') {
+      const lvm = obj.lockupViewModel as Record<string, unknown>;
+      const contentId = lvm.contentId;
+      const meta = (lvm.metadata as Record<string, unknown> | undefined)?.lockupMetadataViewModel as
+        | Record<string, unknown>
+        | undefined;
+      const title = readYtText(meta?.title);
+      if (typeof contentId === 'string' && title) {
+        pushVideo(contentId, title, 'YouTube', '');
+      }
+      continue;
+    }
+
+    const keys = Object.keys(obj);
+    for (let i = keys.length - 1; i >= 0; i -= 1) {
+      const val = obj[keys[i]];
+      if (val && typeof val === 'object') {
+        stack.push(val);
+      }
+    }
+  }
+
+  return results;
+}
+
+async function searchYoutubeInnerTube(query: string): Promise<MusicSearchResultItem[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MUSIC_SEARCH_TIMEOUT_MS);
+
+  try {
+    const response = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Accept-Language': 'th-TH,th;q=0.9,en-US;q=0.8,en;q=0.7',
+        'User-Agent': YT_USER_AGENT,
+        'Origin': 'https://www.youtube.com',
+        'Referer': 'https://www.youtube.com/',
+      },
+      body: JSON.stringify({
+        context: {
+          client: {
+            clientName: 'WEB',
+            clientVersion: '2.20250120.01.00',
+            hl: 'th',
+            gl: 'TH',
+          },
+        },
+        query,
+        params: 'EgIQAQ%3D%3D',
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`InnerTube HTTP ${response.status}`);
+    }
+
+    const data = (await response.json()) as unknown;
+    return extractVideosFromYoutubeData(data, 10);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function extractJsonObjectFromHtml(html: string, marker: string): unknown | null {
+  const markerIndex = html.indexOf(marker);
+  if (markerIndex === -1) return null;
+
+  const startIndex = html.indexOf('{', markerIndex + marker.length);
+  if (startIndex === -1) return null;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = startIndex; i < html.length; i += 1) {
+    const ch = html[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(html.slice(startIndex, i + 1)) as unknown;
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+async function searchYoutubeHtmlBackup(query: string): Promise<MusicSearchResultItem[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MUSIC_SEARCH_TIMEOUT_MS);
+
+  try {
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIQAQ%253D%253D`;
+    const response = await fetch(url, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: {
+        'Accept': 'text/html,application/xhtml+xml',
+        'Accept-Language': 'th-TH,th;q=0.9,en-US;q=0.8,en;q=0.7',
+        'User-Agent': YT_USER_AGENT,
+        'Cookie': 'CONSENT=YES+cb; SOCS=CAI',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`YouTube HTML HTTP ${response.status}`);
+    }
+
+    const html = await response.text();
+    const initialData =
+      extractJsonObjectFromHtml(html, 'var ytInitialData =') ??
+      extractJsonObjectFromHtml(html, 'window["ytInitialData"] =') ??
+      extractJsonObjectFromHtml(html, 'ytInitialData =');
+
+    if (!initialData) {
+      return [];
+    }
+
+    return extractVideosFromYoutubeData(initialData, 10);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/music/search', async (req, res) => {
+  const rawQuery = typeof req.query.q === 'string' ? req.query.q : '';
+  const cleanQuery = stripUnicodeEmoji(rawQuery)
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, 120);
+
+  if (!cleanQuery) {
+    res.json({
+      results: getFallbackTracks(''),
+      source: 'fallback',
+      query: '',
+    });
+    return;
+  }
+
+  const cacheKey = cleanQuery.toLowerCase();
+  const cached = musicSearchCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.json({
+      results: cached.results,
+      source: cached.source,
+      query: cleanQuery,
+    });
+    return;
+  }
+
+  let results: MusicSearchResultItem[] = [];
+  let source: 'innertube' | 'html' | 'fallback' = 'fallback';
+
+  // Tier 1: YouTube InnerTube Search API
+  try {
+    const innerTubeResults = await searchYoutubeInnerTube(cleanQuery);
+    if (innerTubeResults.length > 0) {
+      results = innerTubeResults;
+      source = 'innertube';
+    }
+  } catch (err) {
+    console.warn('Music search Tier 1 (InnerTube) failed, trying Tier 2:', err instanceof Error ? err.message : err);
+  }
+
+  // Tier 2: YouTube HTML ytInitialData parser
+  if (results.length === 0) {
+    try {
+      const htmlResults = await searchYoutubeHtmlBackup(cleanQuery);
+      if (htmlResults.length > 0) {
+        results = htmlResults;
+        source = 'html';
+      }
+    } catch (err) {
+      console.warn('Music search Tier 2 (HTML) failed, using Tier 3 fallback:', err instanceof Error ? err.message : err);
+    }
+  }
+
+  // Tier 3: Verified embeddable relaxing tracks fallback
+  if (results.length === 0) {
+    results = getFallbackTracks(cleanQuery);
+    source = 'fallback';
+  }
+
+  // Store in small bounded TTL cache
+  if (musicSearchCache.size >= MUSIC_CACHE_MAX_SIZE) {
+    const oldestKey = musicSearchCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      musicSearchCache.delete(oldestKey);
+    }
+  }
+  musicSearchCache.set(cacheKey, {
+    results,
+    source,
+    expiresAt: Date.now() + MUSIC_CACHE_TTL_MS,
+  });
+
+  res.json({
+    results,
+    source,
+    query: cleanQuery,
+  });
+});
+
 async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

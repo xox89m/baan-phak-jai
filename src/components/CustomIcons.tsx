@@ -561,6 +561,62 @@ export function PawWalkIcon({ className = 'h-4 w-4', ...props }: IconProps) {
   );
 }
 
+export function SearchLensIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <circle cx="10.8" cy="10.8" r="6.2" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.9" />
+      <path d="M15.6 15.6L20 20" stroke="currentColor" strokeWidth="2.05" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SkipNextIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path d="M6 6.2L14.8 12L6 17.8V6.2Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M17.8 6.5V17.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function VideoFrameIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.85" />
+      <rect x="11.5" y="11" width="6.2" height="4.5" rx="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function VideoHideIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="3" stroke="currentColor" strokeWidth="1.8" strokeOpacity="0.65" />
+      <path d="M4.5 19.5L19.5 4.5" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ExternalLinkIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path d="M14 5H19V10" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10.5 13.5L19 5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <path d="M18 13.5V17.5C18 18.6 17.1 19.5 16 19.5H6.5C5.4 19.5 4.5 18.6 4.5 17.5V8C4.5 6.9 5.4 6 6.5 6H10.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SpinnerRingIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} animate-spin ${className}`} aria-hidden="true" {...props}>
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2.4" />
+      <path d="M20.5 12A8.5 8.5 0 0 0 12 3.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+
 /* ============================================================================
    MINI CHARACTER STAMP PORTRAITS (Matching Figma Storybook Characters 100%)
    ============================================================================ */

@@ -1,5 +1,8 @@
 export interface ParsedYoutubeTarget {
   embedUrl: string;
+  videoId: string | null;
+  listId: string | null;
+  thumbnail: string;
   label: string;
   kind: 'video' | 'playlist';
 }
@@ -9,6 +12,11 @@ const VALID_ID = /^[A-Za-z0-9_-]{6,64}$/;
 export function parseYoutubeUrl(rawUrl: string): ParsedYoutubeTarget | null {
   const trimmed = rawUrl.trim();
   if (!trimmed) return null;
+
+  // Quick check so plain song search queries are never misread as URLs
+  if (!/(youtube\.com|youtu\.be|youtube-nocookie\.com)/i.test(trimmed)) {
+    return null;
+  }
 
   let parsed: URL;
   try {
@@ -49,15 +57,20 @@ export function parseYoutubeUrl(rawUrl: string): ParsedYoutubeTarget | null {
   if (safeVideoId) {
     const params = new URLSearchParams({
       autoplay: '1',
+      playsinline: '1',
       rel: '0',
       modestbranding: '1',
+      enablejsapi: '1',
     });
     if (safeListId) {
       params.set('list', safeListId);
     }
     return {
-      embedUrl: `https://www.youtube-nocookie.com/embed/${safeVideoId}?${params.toString()}`,
-      label: safeListId ? 'เพลย์ลิสต์ YouTube' : 'เพลงจาก YouTube',
+      embedUrl: `https://www.youtube.com/embed/${safeVideoId}?${params.toString()}`,
+      videoId: safeVideoId,
+      listId: safeListId,
+      thumbnail: `https://i.ytimg.com/vi/${safeVideoId}/mqdefault.jpg`,
+      label: safeListId ? 'เพลย์ลิสต์ YouTube' : 'เพลงจากลิงก์ YouTube',
       kind: safeListId ? 'playlist' : 'video',
     };
   }
@@ -67,10 +80,16 @@ export function parseYoutubeUrl(rawUrl: string): ParsedYoutubeTarget | null {
       listType: 'playlist',
       list: safeListId,
       autoplay: '1',
+      playsinline: '1',
       rel: '0',
+      modestbranding: '1',
+      enablejsapi: '1',
     });
     return {
-      embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?${params.toString()}`,
+      embedUrl: `https://www.youtube.com/embed/videoseries?${params.toString()}`,
+      videoId: null,
+      listId: safeListId,
+      thumbnail: '',
       label: 'เพลย์ลิสต์ YouTube',
       kind: 'playlist',
     };

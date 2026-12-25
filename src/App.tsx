@@ -573,7 +573,7 @@ export default function App() {
       {/* MAIN TWO-COLUMN EDITORIAL SANCTUARY (440px Living Stage | 1fr Listening Space) */}
       <main
         className={`mx-auto w-full max-w-[1200px] flex-1 px-3 py-4 sm:px-6 sm:py-7 ${
-          isAnyMusicActive && !isMusicOpen ? 'pb-24' : 'pb-10'
+          isAnyMusicActive ? 'pb-28' : 'pb-10'
         }`}
       >
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[440px_1fr] lg:gap-7">

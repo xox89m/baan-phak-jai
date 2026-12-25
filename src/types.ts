@@ -93,3 +93,13 @@ export interface YoutubePreset {
   subtitle: string;
   url: string;
 }
+
+export interface MusicSearchItem {
+  videoId: string;
+  title: string;
+  channel: string;
+  duration: string;
+  thumbnail: string;
+  listId?: string;
+}
+
