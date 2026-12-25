@@ -193,55 +193,87 @@ export async function downloadCardAsImage(
 
   const bgGrad = ctx.createLinearGradient(0, 0, width, height);
   if (isDark) {
-    bgGrad.addColorStop(0, '#1e1930');
-    bgGrad.addColorStop(0.55, '#27203d');
-    bgGrad.addColorStop(1, '#312339');
+    bgGrad.addColorStop(0, '#1e1b18');
+    bgGrad.addColorStop(0.55, '#24201c');
+    bgGrad.addColorStop(1, '#1a1714');
   } else {
-    bgGrad.addColorStop(0, '#fdf6ed');
-    bgGrad.addColorStop(0.55, '#fcebe0');
-    bgGrad.addColorStop(1, '#eee8fa');
+    bgGrad.addColorStop(0, '#f7f1e5');
+    bgGrad.addColorStop(0.55, '#f4ebd9');
+    bgGrad.addColorStop(1, '#efe4d0');
   }
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  const halo1 = ctx.createRadialGradient(220, 240, 20, 220, 240, 340);
-  halo1.addColorStop(0, isDark ? 'rgba(242, 184, 154, 0.16)' : 'rgba(244, 180, 148, 0.28)');
-  halo1.addColorStop(1, 'rgba(244, 180, 148, 0)');
+  const halo1 = ctx.createRadialGradient(220, 240, 20, 220, 240, 380);
+  halo1.addColorStop(0, isDark ? 'rgba(228, 162, 126, 0.14)' : 'rgba(235, 195, 152, 0.34)');
+  halo1.addColorStop(1, 'rgba(235, 195, 152, 0)');
   ctx.fillStyle = halo1;
   ctx.fillRect(0, 0, width, height);
 
-  const halo2 = ctx.createRadialGradient(860, 1080, 20, 860, 1080, 380);
-  halo2.addColorStop(0, isDark ? 'rgba(181, 165, 232, 0.18)' : 'rgba(189, 173, 235, 0.3)');
-  halo2.addColorStop(1, 'rgba(189, 173, 235, 0)');
+  const halo2 = ctx.createRadialGradient(860, 1080, 20, 860, 1080, 420);
+  halo2.addColorStop(0, isDark ? 'rgba(159, 180, 153, 0.1)' : 'rgba(196, 212, 186, 0.28)');
+  halo2.addColorStop(1, 'rgba(196, 212, 186, 0)');
   ctx.fillStyle = halo2;
   ctx.fillRect(0, 0, width, height);
 
+  // Main stationery paper sheet
   const pad = 76;
-  drawRoundedRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 48);
-  ctx.fillStyle = isDark ? 'rgba(37, 32, 56, 0.92)' : 'rgba(255, 253, 249, 0.94)';
+  drawRoundedRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 42);
+  ctx.fillStyle = isDark ? '#28231e' : '#fffdf8';
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = isDark ? 'rgba(242, 184, 154, 0.24)' : 'rgba(217, 165, 139, 0.35)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = isDark ? '#433a32' : '#dfd2be';
   ctx.stroke();
 
+  // Subtle horizontal notebook ruled lines inside the card
+  ctx.save();
+  drawRoundedRect(ctx, pad + 20, pad + 20, width - (pad + 20) * 2, height - (pad + 20) * 2, 30);
+  ctx.clip();
+  ctx.strokeStyle = isDark ? 'rgba(190, 177, 160, 0.08)' : 'rgba(196, 178, 152, 0.22)';
+  ctx.lineWidth = 1.5;
+  for (let lineY = 390; lineY < height - pad - 40; lineY += 54) {
+    ctx.beginPath();
+    ctx.moveTo(pad + 44, lineY);
+    ctx.lineTo(width - pad - 44, lineY);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Inner dashed postcard frame
+  ctx.save();
+  ctx.setLineDash([8, 8]);
+  drawRoundedRect(ctx, pad + 22, pad + 22, width - (pad + 22) * 2, height - (pad + 22) * 2, 30);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = isDark ? 'rgba(190, 177, 160, 0.2)' : 'rgba(196, 172, 146, 0.45)';
+  ctx.stroke();
+  ctx.restore();
+
+  // Top decorative washi tape strip
+  ctx.save();
+  ctx.translate(width / 2, pad + 4);
+  ctx.rotate(-0.025);
+  ctx.fillStyle = isDark ? 'rgba(228, 162, 126, 0.45)' : 'rgba(232, 177, 149, 0.72)';
+  ctx.fillRect(-110, -20, 220, 42);
+  ctx.restore();
+
   const cx = width / 2;
-  drawCharacterSeal(ctx, card.characterId ?? characterId, cx, 240, isDark);
+  drawCharacterSeal(ctx, card.characterId ?? characterId, cx, 244, isDark);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = isDark ? '#d9c6ec' : '#8a7380';
-  ctx.font = '500 28px "Prompt", sans-serif';
-  ctx.fillText('บ้านพักใจ · การ์ดกำลังใจวันนี้', cx, 355);
+  ctx.fillStyle = isDark ? '#beb1a0' : '#7c6d60';
+  ctx.font = '500 28px "IBM Plex Sans Thai", sans-serif';
+  ctx.fillText('บ้านพักใจ · การ์ดกำลังใจวันนี้', cx, 358);
 
-  ctx.fillStyle = isDark ? '#f2b89a' : '#b8694e';
-  ctx.font = '600 42px "Mali", "Prompt", sans-serif';
+  ctx.fillStyle = isDark ? '#e9b392' : '#a8593f';
+  ctx.font = '600 42px "Mali", "IBM Plex Sans Thai", sans-serif';
   const titleLines = wrapThaiText(ctx, card.title, width - 260);
-  let y = 440;
+  let y = 442;
   for (const line of titleLines) {
     ctx.fillText(line, cx, y);
     y += 58;
   }
 
-  ctx.strokeStyle = isDark ? 'rgba(242, 184, 154, 0.25)' : 'rgba(184, 105, 78, 0.22)';
+  ctx.strokeStyle = isDark ? 'rgba(228, 162, 126, 0.3)' : 'rgba(181, 101, 73, 0.25)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx - 64, y + 10);
@@ -249,28 +281,31 @@ export async function downloadCardAsImage(
   ctx.stroke();
 
   y += 96;
-  ctx.fillStyle = isDark ? '#f6efe9' : '#3b2f2f';
-  ctx.font = '500 44px "Mali", "Prompt", sans-serif';
+  ctx.fillStyle = isDark ? '#f2e8d8' : '#352c26';
+  ctx.font = '500 44px "Mali", "IBM Plex Sans Thai", sans-serif';
   const quoteLines = wrapThaiText(ctx, `“${card.quote}”`, width - 250);
   for (const line of quoteLines) {
     ctx.fillText(line, cx, y);
-    y += 72;
+    y += 74;
   }
 
   const reminderY = Math.max(y + 44, 880);
   const reminderLines = wrapThaiText(ctx, card.gentleReminder, width - 310);
-  const boxH = Math.max(120, reminderLines.length * 46 + 64);
+  const boxH = Math.max(124, reminderLines.length * 48 + 64);
 
-  drawRoundedRect(ctx, 150, reminderY, width - 300, boxH, 28);
-  ctx.fillStyle = isDark ? 'rgba(167, 153, 209, 0.14)' : 'rgba(252, 231, 216, 0.55)';
+  drawRoundedRect(ctx, 150, reminderY, width - 300, boxH, 24);
+  ctx.fillStyle = isDark ? 'rgba(49, 43, 37, 0.92)' : 'rgba(249, 243, 232, 0.95)';
   ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = isDark ? 'rgba(190, 177, 160, 0.2)' : 'rgba(216, 198, 174, 0.7)';
+  ctx.stroke();
 
-  ctx.fillStyle = isDark ? '#e6dbf5' : '#5e4949';
-  ctx.font = '400 30px "Prompt", sans-serif';
-  let ry = reminderY + 56;
+  ctx.fillStyle = isDark ? '#dfd3c2' : '#55483f';
+  ctx.font = '400 30px "IBM Plex Sans Thai", sans-serif';
+  let ry = reminderY + 58;
   for (const line of reminderLines) {
     ctx.fillText(line, cx, ry);
-    ry += 46;
+    ry += 48;
   }
 
   const todayStr = new Date().toLocaleDateString('th-TH', {
@@ -279,12 +314,12 @@ export async function downloadCardAsImage(
     year: 'numeric',
   });
 
-  ctx.fillStyle = isDark ? '#f2b89a' : '#a86048';
-  ctx.font = '500 30px "Mali", "Prompt", sans-serif';
+  ctx.fillStyle = isDark ? '#e4a27e' : '#a35940';
+  ctx.font = '500 30px "Mali", "IBM Plex Sans Thai", sans-serif';
   ctx.fillText(card.signature, cx, height - 180);
 
-  ctx.fillStyle = isDark ? '#a89cb8' : '#8f7d7d';
-  ctx.font = '400 24px "Prompt", sans-serif';
+  ctx.fillStyle = isDark ? '#9c8f7f' : '#877768';
+  ctx.font = '400 24px "IBM Plex Sans Thai", sans-serif';
   ctx.fillText(todayStr, cx, height - 132);
 
   const link = document.createElement('a');

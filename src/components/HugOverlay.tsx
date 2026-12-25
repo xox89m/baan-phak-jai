@@ -38,11 +38,13 @@ export function HugOverlay({
           size="lg"
         />
 
-        <p className="mt-3 text-base leading-relaxed text-[#4b3b3b] dark:text-[#efe7f5]">
-          “{message}”
-        </p>
+        <div className="mt-3 w-full rounded-2xl border border-[#e9decb] bg-[#f9f3e8]/80 px-5 py-4 dark:border-[#3d352e] dark:bg-[#221e1a]/70">
+          <p className="text-[15px] leading-[1.85] text-[#352c26] sm:text-base dark:text-[#f2e8d8]">
+            “{message}”
+          </p>
+        </div>
 
-        <p className="mt-3 text-xs text-[#8a7676] tabular-nums dark:text-[#a89ab8]">
+        <p className="mt-3 text-xs text-[#7c6d60] tabular-nums dark:text-[#b5a796]">
           รับกอดปลอบไปแล้ว {hugCount} ครั้งในวันนี้
         </p>
 
@@ -50,7 +52,7 @@ export function HugOverlay({
           <button
             type="button"
             onClick={onHugAgain}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#c97a5d] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#b5684c] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:bg-[#e5a284] dark:text-[#1f1829] dark:hover:bg-[#f0b499]"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#b56549] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#9f553c] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:bg-[#e4a27e] dark:text-[#1e1a17] dark:hover:bg-[#eeb291]"
           >
             <SparkleHeartIcon className="h-4 w-4" />
             <span className="whitespace-nowrap">ขอกอดแน่นๆ อีกที</span>
@@ -59,7 +61,7 @@ export function HugOverlay({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[46px] items-center justify-center rounded-2xl border border-[#e3d1c4] px-5 py-2.5 text-sm font-medium text-[#5e4d4d] transition-colors hover:bg-[#f7ece4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:border-[#3e3756] dark:text-[#d5cae4] dark:hover:bg-[#2d2740]"
+            className="inline-flex min-h-[46px] items-center justify-center rounded-2xl border border-[#dfd2be] bg-[#fffdf8] px-5 py-2.5 text-sm font-medium text-[#52453b] transition-colors hover:bg-[#f5ece0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:border-[#433b33] dark:bg-[#312b25] dark:text-[#ece2d2] dark:hover:bg-[#3c342d]"
           >
             <span className="whitespace-nowrap">อุ่นใจขึ้นแล้ว</span>
           </button>

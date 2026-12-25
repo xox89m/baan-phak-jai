@@ -542,3 +542,42 @@ export function CharacterAvatarIcon({
     </svg>
   );
 }
+
+/* Subtle handmade Washi Tape SVG strip for storybook journal sheets */
+export function WashiTapeStrip({
+  tone = 'peach',
+  className = 'h-5 w-24',
+}: {
+  tone?: 'peach' | 'sage' | 'lavender';
+  className?: string;
+}) {
+  const palette =
+    tone === 'sage'
+      ? { fill: '#DCE4D4', stripe: '#C1CEB5', stroke: '#B6C5A9' }
+      : tone === 'lavender'
+        ? { fill: '#E6DEF0', stripe: '#D1C4E2', stroke: '#C3B4D6' }
+        : { fill: '#F1D9C5', stripe: '#E3BE9F', stroke: '#D7AE8D' };
+
+  return (
+    <svg
+      viewBox="0 0 112 22"
+      fill="none"
+      className={`pointer-events-none shrink-0 opacity-85 dark:opacity-55 ${className}`}
+      aria-hidden="true"
+    >
+      <path
+        d="M3 2L108 1.5L110 6L107.5 11L110.5 16L108 20.5L3 20L1.5 15.5L4 11L1.5 6.5L3 2Z"
+        fill={palette.fill}
+        stroke={palette.stroke}
+        strokeWidth="0.9"
+      />
+      <path
+        d="M16 2L10 20M32 2L26 20M48 2L42 20M64 2L58 20M80 2L74 20M96 2L90 20"
+        stroke={palette.stripe}
+        strokeWidth="2.2"
+        opacity="0.55"
+      />
+    </svg>
+  );
+}
+

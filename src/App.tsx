@@ -21,6 +21,7 @@ import {
   SparkleHeartIcon,
   TopicIcon,
   VolumeOnIcon,
+  WashiTapeStrip,
 } from './components/CustomIcons';
 import { EncouragementCardModal } from './components/EncouragementCardModal';
 import { HugOverlay } from './components/HugOverlay';
@@ -461,18 +462,18 @@ export default function App() {
   const isAnyMusicActive = audioPreset !== 'off' || hasActiveYoutube;
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden text-[#3b2f2f] transition-colors duration-500 dark:text-[#f6efe9]">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden text-[#352c26] transition-colors duration-500 dark:text-[#f2e8d8]">
       <AmbientBackground theme={theme} />
 
-      {/* Top Navigation Bar — Mobile-First (360px safe), compact, zero overflow */}
-      <header className="sticky top-0 z-30 border-b border-[#ecdcd1]/80 bg-[#fdf8f2]/85 backdrop-blur-md transition-colors duration-500 dark:border-[#322c47]/80 dark:bg-[#171422]/85">
+      {/* Top Navigation Bar — Mobile-First (360px safe), warm parchment / dark lamp-lit ink */}
+      <header className="sticky top-0 z-30 border-b border-[#dfd2be]/85 bg-[#f7f1e5]/88 backdrop-blur-md transition-colors duration-500 dark:border-[#39322b]/85 dark:bg-[#1d1a17]/88">
         <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6">
           {/* Left: Brand wordmark + quick Back Home button when inside a conversation */}
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={handleResetToHome}
-              className="font-display min-h-[44px] shrink-0 rounded-xl px-1 text-lg font-bold tracking-tight whitespace-nowrap text-[#a85c43] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] sm:text-xl dark:text-[#f2b89a]"
+              className="font-display min-h-[44px] shrink-0 rounded-xl px-1 text-lg font-bold tracking-tight whitespace-nowrap text-[#a3573d] transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] sm:text-xl dark:text-[#e9b392]"
             >
               บ้านพักใจ
             </button>
@@ -482,7 +483,7 @@ export default function App() {
                 type="button"
                 onClick={handleResetToHome}
                 aria-label="กลับหน้าแรก"
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-[#e6d5c8] bg-[#fffaf5] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#6e5858] transition-colors hover:bg-[#f6e8de] hover:text-[#3b2f2f] dark:border-[#3c3454] dark:bg-[#262138] dark:text-[#d8cee8] dark:hover:bg-[#312a47]"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-[#dfd2be] bg-[#fffdf8] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#5a4d43] transition-colors hover:bg-[#f4ebdc] hover:text-[#352c26] dark:border-[#433b33] dark:bg-[#2c2721] dark:text-[#e5dac9] dark:hover:bg-[#373029]"
               >
                 <HomeCozyIcon className="h-3.5 w-3.5" />
                 <span>หน้าแรก</span>
@@ -493,33 +494,33 @@ export default function App() {
           {/* Center: Clean single-line navigation links on desktop */}
           <nav
             aria-label="ทางลัดดูแลใจ"
-            className="hidden items-center gap-5 text-sm font-medium text-[#6e5c5c] lg:flex dark:text-[#c7bad6]"
+            className="hidden items-center gap-5 text-sm font-medium text-[#6b5d52] lg:flex dark:text-[#beb1a0]"
           >
             <button
               type="button"
               onClick={() => setIsCharacterModalOpen(true)}
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a85c43] hover:underline hover:underline-offset-4 dark:hover:text-[#f2b89a]"
+              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a3573d] hover:underline hover:underline-offset-4 dark:hover:text-[#e9b392]"
             >
               เปลี่ยนเพื่อนรับฟัง
             </button>
             <button
               type="button"
               onClick={handleOpenHug}
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a85c43] hover:underline hover:underline-offset-4 dark:hover:text-[#f2b89a]"
+              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a3573d] hover:underline hover:underline-offset-4 dark:hover:text-[#e9b392]"
             >
               ขอกอดปลอบ
             </button>
             <button
               type="button"
               onClick={() => setIsBreathingOpen(true)}
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a85c43] hover:underline hover:underline-offset-4 dark:hover:text-[#f2b89a]"
+              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a3573d] hover:underline hover:underline-offset-4 dark:hover:text-[#e9b392]"
             >
               ฝึกหายใจ
             </button>
             <button
               type="button"
               onClick={handleOpenCard}
-              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a85c43] hover:underline hover:underline-offset-4 dark:hover:text-[#f2b89a]"
+              className="shrink-0 whitespace-nowrap transition-colors hover:text-[#a3573d] hover:underline hover:underline-offset-4 dark:hover:text-[#e9b392]"
             >
               การ์ดกำลังใจ
             </button>
@@ -532,10 +533,10 @@ export default function App() {
               onClick={() => setIsMusicOpen((o) => !o)}
               aria-label="เปิดหน้าต่างเพลงผ่อนคลาย"
               aria-pressed={isAnyMusicActive}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] sm:px-3.5 sm:text-sm ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] sm:px-3.5 sm:text-sm ${
                 isAnyMusicActive
-                  ? 'border-[#cfc0ed] bg-[#ece4fa] text-[#554285] dark:border-[#55477d] dark:bg-[#382f57] dark:text-[#e3d9fc]'
-                  : 'border-[#e6d5c8] bg-[#fffdf9] text-[#5a4848] hover:bg-[#f8ede4] dark:border-[#3b3454] dark:bg-[#252036] dark:text-[#ede4f5] dark:hover:bg-[#312a47]'
+                  ? 'border-[#c5d4be] bg-[#ebf2e6] text-[#455c42] dark:border-[#4b5b49] dark:bg-[#2a3329] dark:text-[#cde0c9]'
+                  : 'border-[#dfd2be] bg-[#fffdf8] text-[#4e4138] hover:bg-[#f4ebdc] dark:border-[#433b33] dark:bg-[#2c2721] dark:text-[#ece2d2] dark:hover:bg-[#373029]'
               }`}
             >
               {isAnyMusicActive ? (
@@ -554,16 +555,16 @@ export default function App() {
                   ? 'สลับเป็นโหมดกลางคืนสบายตา'
                   : 'สลับเป็นโหมดกลางวันอบอุ่น'
               }
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#e6d5c8] bg-[#fffdf9] px-3 py-2 text-xs font-medium whitespace-nowrap text-[#5a4848] shadow-xs transition-colors hover:bg-[#f8ede4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] sm:px-3.5 sm:text-sm dark:border-[#3b3454] dark:bg-[#252036] dark:text-[#ede4f5] dark:hover:bg-[#312a47]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#dfd2be] bg-[#fffdf8] px-3 py-2 text-xs font-medium whitespace-nowrap text-[#4e4138] shadow-xs transition-colors hover:bg-[#f4ebdc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] sm:px-3.5 sm:text-sm dark:border-[#433b33] dark:bg-[#2c2721] dark:text-[#ece2d2] dark:hover:bg-[#373029]"
             >
               {theme === 'daylight' ? (
                 <>
-                  <NightMoonIcon className="h-4 w-4 shrink-0 text-[#8672b8]" />
+                  <NightMoonIcon className="h-4 w-4 shrink-0 text-[#7d6d96]" />
                   <span className="hidden xs:inline sm:inline">กลางคืน</span>
                 </>
               ) : (
                 <>
-                  <DaySunIcon className="h-4 w-4 shrink-0 text-[#f5c78e]" />
+                  <DaySunIcon className="h-4 w-4 shrink-0 text-[#f1c283]" />
                   <span className="hidden xs:inline sm:inline">กลางวัน</span>
                 </>
               )}
@@ -574,23 +575,31 @@ export default function App() {
 
       {/* Main Content Workspace */}
       <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-3.5 py-5 sm:px-6 sm:py-9 ${
+        className={`mx-auto w-full max-w-6xl flex-1 px-3.5 py-6 sm:px-6 sm:py-10 ${
           isAnyMusicActive && !isMusicOpen ? 'pb-24' : ''
         }`}
       >
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-9">
-          {/* Left Sanctuary Column: Interactive Companion + Character Switcher + Care Tools */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-9">
+          {/* Left Sanctuary Column: Interactive Storybook Companion + Switcher + Care Tools */}
           <aside className="lg:sticky lg:top-22 lg:col-span-5">
-            <div className="relative rounded-3xl border border-[#eedfd5] bg-[#fffdf9]/90 p-5 shadow-sm backdrop-blur-sm sm:p-6 dark:border-[#342e4a] dark:bg-[#211d30]/90">
+            <div className="paper-sheet relative rounded-3xl border border-[#dfd2be] bg-[#fffdf8]/95 p-5 sm:p-6 dark:border-[#3e362f] dark:bg-[#28231e]/95">
+              {/* Subtle decorative washi tape accent */}
+              <div
+                className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 -rotate-1"
+                aria-hidden="true"
+              >
+                <WashiTapeStrip tone="sage" className="h-6 w-24 opacity-85" />
+              </div>
+
               {/* Top quick companion switcher button */}
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-xs text-[#8a7676] dark:text-[#a89ab8]">
+              <div className="mb-2 flex items-center justify-between gap-2 pt-1">
+                <span className="text-xs font-medium text-[#7c6d60] dark:text-[#a89b8b]">
                   เพื่อนรับฟังของคุณ
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsCharacterModalOpen(true)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#a85c43] transition-colors hover:bg-[#f7ece4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:text-[#f2b89a] dark:hover:bg-[#2f2845]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#a3573d] transition-colors hover:bg-[#f4e8dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:text-[#e9b392] dark:hover:bg-[#362f28]"
                 >
                   <CompanionSwitchIcon className="h-4 w-4" />
                   <span>เปลี่ยนตัวละคร</span>
@@ -603,21 +612,22 @@ export default function App() {
                   characterId={character.id}
                   characterName={character.name}
                   emotion={emotion}
+                  isThinking={isReplying}
                   size="md"
                   interactive
                   onPet={handlePetHead}
                   petReply={petReply}
                 />
 
-                <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[#b56c52] dark:text-[#e9b399]">
+                <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-[#a85c42] dark:text-[#e4a27e]">
                   <SparkleHeartIcon className="h-3.5 w-3.5" />
                   <span>แตะที่หัวเพื่อลูบปลอบ</span>
                 </p>
 
-                <p className="font-display mt-2 text-lg font-semibold text-[#3b2f2f] dark:text-[#f6efe9]">
+                <p className="font-display mt-2 text-lg font-semibold text-[#352c26] dark:text-[#f2e8d8]">
                   {character.name} · {character.speciesLabel}
                 </p>
-                <p className="mt-0.5 text-xs text-[#7c6969] dark:text-[#b8abc8]">
+                <p className="mt-0.5 text-xs text-[#6b5d52] dark:text-[#beb1a0]">
                   {getEmotionLabel(emotion, character.name)}
                 </p>
               </div>
@@ -626,7 +636,7 @@ export default function App() {
               <div
                 role="group"
                 aria-label="เลือกตัวละครอย่างรวดเร็ว"
-                className="mt-4 grid grid-cols-4 gap-1.5 rounded-2xl bg-[#f7eee7] p-1.5 dark:bg-[#191526]"
+                className="mt-4 grid grid-cols-4 gap-1.5 rounded-2xl border border-[#ebe0cf] bg-[#f4ebdc] p-1.5 dark:border-[#383029] dark:bg-[#1f1b17]"
               >
                 {CHARACTER_PROFILES.map((item) => {
                   const active = item.id === character.id;
@@ -636,10 +646,10 @@ export default function App() {
                       type="button"
                       onClick={() => handleSelectCharacter(item.id)}
                       aria-pressed={active}
-                      className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c97a5d] ${
+                      className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#b56549] ${
                         active
-                          ? 'bg-[#fffdf9] text-[#a85c43] shadow-xs dark:bg-[#302945] dark:text-[#f2b89a]'
-                          : 'text-[#746161] hover:text-[#3b2f2f] dark:text-[#b0a2c2] dark:hover:text-[#f6efe9]'
+                          ? 'bg-[#fffdf8] text-[#a3573d] shadow-xs dark:bg-[#342d26] dark:text-[#e9b392]'
+                          : 'text-[#6b5d52] hover:text-[#352c26] dark:text-[#b5a796] dark:hover:text-[#f2e8d8]'
                       }`}
                     >
                       <CharacterAvatarIcon characterId={item.id} className="h-7 w-7" />
@@ -649,12 +659,12 @@ export default function App() {
                 })}
               </div>
 
-              {/* Subtle hairline divider */}
-              <div className="my-5 h-px w-full bg-[#f0e2d8] dark:bg-[#332c48]" />
+              {/* Subtle paper hairline divider */}
+              <div className="my-5 h-px w-full bg-[#ebe0cf] dark:bg-[#3a322b]" />
 
               {/* 3 Care Tools */}
               <div className="space-y-2.5">
-                <p className="text-xs font-medium text-[#8a7676] dark:text-[#a89ab8]">
+                <p className="text-xs font-medium text-[#7c6d60] dark:text-[#a89b8b]">
                   มุมดูแลใจเล็กๆ ใช้ได้ทุกเวลา
                 </p>
 
@@ -662,7 +672,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenHug}
-                    className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#f2d6c8] bg-[#fdf1e8] px-4 py-2.5 text-sm font-medium text-[#8f4c36] transition-all hover:bg-[#fae4d5] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] lg:justify-start dark:border-[#4b3b4e] dark:bg-[#322638] dark:text-[#f6c4ab] dark:hover:bg-[#3d2e44]"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#e7cbb6] bg-[#f9ece1] px-4 py-2.5 text-sm font-medium text-[#7f432e] transition-all hover:bg-[#f4e0cf] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] lg:justify-start dark:border-[#553f34] dark:bg-[#382b24] dark:text-[#f4c8af] dark:hover:bg-[#44342b]"
                   >
                     <HugArmsIcon className="h-5 w-5" />
                     <span className="whitespace-nowrap">ขอกอดปลอบหน่อย</span>
@@ -671,7 +681,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsBreathingOpen(true)}
-                    className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#dfd5f2] bg-[#f4effc] px-4 py-2.5 text-sm font-medium text-[#584682] transition-all hover:bg-[#eae1f9] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c78bf] lg:justify-start dark:border-[#3e3759] dark:bg-[#2a2540] dark:text-[#d6c9f5] dark:hover:bg-[#352f50]"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#cedac6] bg-[#eef3ea] px-4 py-2.5 text-sm font-medium text-[#465d43] transition-all hover:bg-[#e3ecdc] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6b8667] lg:justify-start dark:border-[#3d4a3d] dark:bg-[#262e26] dark:text-[#c7dbc4] dark:hover:bg-[#303a30]"
                   >
                     <BreatheWaveIcon className="h-5 w-5" />
                     <span className="whitespace-nowrap">หายใจลึกๆ ด้วยกัน</span>
@@ -680,7 +690,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenCard}
-                    className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#eedec6] bg-[#fcf6e8] px-4 py-2.5 text-sm font-medium text-[#7f5c30] transition-all hover:bg-[#f7edd6] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] lg:justify-start dark:border-[#4a413d] dark:bg-[#2e2932] dark:text-[#f2d39b] dark:hover:bg-[#3a333e]"
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#e4d3b1] bg-[#faf3e0] px-4 py-2.5 text-sm font-medium text-[#76562b] transition-all hover:bg-[#f4e9cb] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] lg:justify-start dark:border-[#524633] dark:bg-[#342d22] dark:text-[#edd09c] dark:hover:bg-[#403729]"
                   >
                     <LoveLetterIcon className="h-5 w-5" />
                     <span className="whitespace-nowrap">รับการ์ดกำลังใจวันนี้</span>
@@ -690,41 +700,41 @@ export default function App() {
             </div>
           </aside>
 
-          {/* Right Conversation Column */}
+          {/* Right Conversation Journal Column */}
           <section className="lg:col-span-7">
-            {/* STEP 1: Welcome & 6 Situation Buttons (Custom SVG Icons) */}
+            {/* STEP 1: Welcome & 6 Situation Cards */}
             {step === 'select-topic' && (
-              <div className="animate-fade-up rounded-3xl border border-[#eedfd5] bg-[#fffdf9]/90 p-5 shadow-sm backdrop-blur-sm sm:p-8 dark:border-[#342e4a] dark:bg-[#211d30]/90">
-                <div className="max-w-2xl">
-                  <p className="text-xs font-medium text-[#a86048] dark:text-[#e6b39a]">
+              <div className="paper-sheet animate-fade-up rounded-3xl border border-[#dfd2be] bg-[#fffdf8]/95 p-5 sm:p-8 dark:border-[#3e362f] dark:bg-[#28231e]/95">
+                <div className="max-w-prose">
+                  <p className="text-xs font-medium tracking-wide text-[#a3573d] dark:text-[#e4a27e]">
                     พื้นที่ปลอดภัยสำหรับความรู้สึกของเธอ
                   </p>
-                  <h1 className="font-display mt-2 text-2xl leading-snug font-semibold text-balance text-[#3b2f2f] sm:text-3xl dark:text-[#f6efe9]">
+                  <h1 className="font-display mt-2 text-2xl leading-[1.45] font-semibold text-balance text-[#352c26] sm:text-[28px] dark:text-[#f2e8d8]">
                     {character.greetingLine}
                   </h1>
-                  <p className="mt-3 text-sm leading-relaxed text-[#6e5c5c] sm:text-base dark:text-[#c7bad6]">
+                  <p className="mt-3 text-[15px] leading-[1.85] text-[#5e5147] sm:text-base dark:text-[#cfc2b1]">
                     วางเรื่องหนักใจลงตรงนี้ก่อนได้เลยนะ ไม่ต้องฝืนยิ้ม ไม่ต้องรีบเข้มแข็ง
                     ลองเลือกเรื่องที่ใกล้เคียงกับใจเธอตอนนี้ แล้ว{character.name}จะค่อยๆ นั่งฟังเธอเอง
                   </p>
                 </div>
 
-                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   {TOPIC_OPTIONS.map((topic) => (
                     <button
                       key={topic.id}
                       type="button"
                       onClick={() => handleSelectTopic(topic)}
-                      className="group flex min-h-[88px] flex-col items-start justify-center rounded-2xl border border-[#efe0d6] bg-[#fffaf5] p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dfb8a4] hover:bg-[#fdf2e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:border-[#38314f] dark:bg-[#272238] dark:hover:border-[#635687] dark:hover:bg-[#2f2944]"
+                      className="group flex min-h-[92px] flex-col items-start justify-center rounded-2xl border border-[#e6dac8] bg-[#faf4e8] p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cfa98e] hover:bg-[#f5ebdc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:border-[#3e362f] dark:bg-[#2f2923] dark:hover:border-[#5d4e42] dark:hover:bg-[#38312a]"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/85 shadow-xs transition-transform duration-200 group-hover:scale-105 dark:bg-[#1e1a2e]">
+                        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#ebe0cf] bg-[#fffdf8] shadow-xs transition-transform duration-200 group-hover:scale-105 dark:border-[#443b33] dark:bg-[#221e1a]">
                           <TopicIcon topicId={topic.id} className="h-6 w-6" />
                         </span>
                         <div className="min-w-0">
-                          <p className="font-display text-base leading-snug font-semibold text-[#3b2f2f] dark:text-[#f6efe9]">
+                          <p className="font-display text-base leading-snug font-semibold text-[#352c26] dark:text-[#f2e8d8]">
                             {topic.title}
                           </p>
-                          <p className="mt-1 text-xs leading-relaxed text-[#766363] dark:text-[#b8abc8]">
+                          <p className="mt-1 text-xs leading-[1.7] text-[#6b5d52] dark:text-[#beb1a0]">
                             {topic.subtitle}
                           </p>
                         </div>
@@ -737,32 +747,32 @@ export default function App() {
 
             {/* STEP 2: Deep Listening & Sub-feelings + Optional Free Text */}
             {step === 'explore-feelings' && selectedTopic && (
-              <div className="animate-fade-up rounded-3xl border border-[#eedfd5] bg-[#fffdf9]/90 p-5 shadow-sm backdrop-blur-sm sm:p-8 dark:border-[#342e4a] dark:bg-[#211d30]/90">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e2d8] pb-4 dark:border-[#332c48]">
+              <div className="paper-sheet animate-fade-up rounded-3xl border border-[#dfd2be] bg-[#fffdf8]/95 p-5 sm:p-8 dark:border-[#3e362f] dark:bg-[#28231e]/95">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ebe0cf] pb-4 dark:border-[#3a322b]">
                   <button
                     type="button"
                     onClick={handleResetToHome}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-[#7a6666] transition-colors hover:bg-[#f7ece4] hover:text-[#3b2f2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:text-[#bfb2d1] dark:hover:bg-[#2e2842] dark:hover:text-[#f6efe9]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-[#6b5d52] transition-colors hover:bg-[#f4ebdc] hover:text-[#352c26] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:text-[#beb1a0] dark:hover:bg-[#352e27] dark:hover:text-[#f2e8d8]"
                   >
                     <ArrowBackIcon className="h-4 w-4" />
                     <span>กลับหน้าแรก</span>
                   </button>
 
-                  <span className="inline-flex items-center gap-2 text-xs text-[#8a7676] dark:text-[#b3a5c4]">
+                  <span className="inline-flex items-center gap-2 text-xs font-medium text-[#7c6d60] dark:text-[#b5a796]">
                     <TopicIcon topicId={selectedTopic.id} className="h-5 w-5" />
                     <span>{selectedTopic.title}</span>
                   </span>
                 </div>
 
-                <div className="mt-5">
-                  <h2 className="font-display text-xl leading-relaxed font-semibold text-balance text-[#3b2f2f] sm:text-2xl dark:text-[#f6efe9]">
+                <div className="mt-5 max-w-prose">
+                  <h2 className="font-display text-xl leading-[1.6] font-semibold text-balance text-[#352c26] sm:text-2xl dark:text-[#f2e8d8]">
                     “{personalizeName(selectedTopic.followUpQuestion, character.name)}”
                   </h2>
                 </div>
 
                 {/* Sub-feelings multi-select */}
                 <div className="mt-6">
-                  <p className="mb-3 text-xs font-medium text-[#7c6969] dark:text-[#b8abc8]">
+                  <p className="mb-3 text-xs font-medium text-[#6b5d52] dark:text-[#beb1a0]">
                     แตะเลือกความรู้สึกที่ตรงกับใจตอนนี้ได้เลย (เลือกได้มากกว่า 1 ข้อ หรือข้ามก็ได้นะ)
                   </p>
                   <div className="flex flex-wrap gap-2.5">
@@ -774,10 +784,10 @@ export default function App() {
                           type="button"
                           onClick={() => handleToggleSubFeeling(feeling)}
                           aria-pressed={isSelected}
-                          className={`inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-4 py-2 text-left text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] ${
+                          className={`inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-4 py-2 text-left text-[15px] leading-snug transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] ${
                             isSelected
-                              ? 'border-[#d68c70] bg-[#fbe8dc] font-medium text-[#8a4731] shadow-xs dark:border-[#e5a284] dark:bg-[#402d38] dark:text-[#fbd2be]'
-                              : 'border-[#eadad0] bg-[#fffaf5] text-[#574646] hover:border-[#dabcae] hover:bg-[#fbf1ea] dark:border-[#3b3454] dark:bg-[#282339] dark:text-[#d8cee8] dark:hover:bg-[#322c47]'
+                              ? 'border-[#d38d6f] bg-[#f8e7da] font-medium text-[#7a3f2b] shadow-xs dark:border-[#e4a27e] dark:bg-[#3a2d26] dark:text-[#f8cfb7]'
+                              : 'border-[#e4d7c4] bg-[#faf4e8] text-[#4c4037] hover:border-[#cfa98e] hover:bg-[#f4eadd] dark:border-[#3e362f] dark:bg-[#2f2923] dark:text-[#dfd3c2] dark:hover:bg-[#38312a]'
                           }`}
                         >
                           {isSelected && <CheckMarkIcon className="h-4 w-4 shrink-0" />}
@@ -788,11 +798,11 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Free-form textarea */}
+                {/* Free-form journal textarea */}
                 <div className="mt-6">
                   <label
                     htmlFor="feeling-note"
-                    className="block text-sm font-medium text-[#5c4a4a] dark:text-[#d7cce6]"
+                    className="block text-sm font-medium text-[#4f4239] dark:text-[#dfd3c2]"
                   >
                     {selectedTopic.id === 'custom'
                       ? `พิมพ์เรื่องที่อยากระบายให้${character.name}ฟังได้เลย`
@@ -805,13 +815,13 @@ export default function App() {
                     value={initialNote}
                     onChange={(e) => setInitialNote(e.target.value)}
                     placeholder={personalizeName(selectedTopic.placeholder, character.name)}
-                    className="mt-2 w-full resize-none rounded-2xl border border-[#e6d4c8] bg-[#fffaf5] p-4 text-sm leading-relaxed text-[#3b2f2f] placeholder-[#9e8c8c] transition-colors focus:border-[#c97a5d] focus:outline-none dark:border-[#3e3656] dark:bg-[#1b1729] dark:text-[#f6efe9] dark:placeholder-[#8d80a1] dark:focus:border-[#e5a284]"
+                    className="mt-2 w-full resize-none rounded-2xl border border-[#dfd2be] bg-[#faf4e8] p-4 text-[15px] leading-[1.85] text-[#352c26] placeholder-[#958678] transition-colors focus:border-[#b56549] focus:bg-[#fffdf8] focus:outline-none sm:text-base dark:border-[#433b33] dark:bg-[#201c18] dark:text-[#f2e8d8] dark:placeholder-[#8c7f70] dark:focus:border-[#e4a27e]"
                   />
                 </div>
 
                 {/* Submit button */}
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-[#8a7676] dark:text-[#a89ab8]">
+                  <p className="text-xs text-[#7c6d60] dark:text-[#a89b8b]">
                     ข้อความของเธอจะไม่ถูกเปิดเผยให้ใครเห็น
                   </p>
                   <button
@@ -823,7 +833,7 @@ export default function App() {
                         !initialNote.trim() &&
                         selectedSubFeelings.length === 0)
                     }
-                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#c97a5d] px-6 py-3 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#b5684c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] sm:w-auto dark:bg-[#e5a284] dark:text-[#1f1829] dark:hover:bg-[#f0b499]"
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#b56549] px-6 py-3 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#9f553c] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] sm:w-auto dark:bg-[#e4a27e] dark:text-[#1e1a17] dark:hover:bg-[#eeb291]"
                   >
                     <span>เล่าให้{character.name}ฟัง</span>
                     <SendPaperPlaneIcon className="h-4 w-4" />
@@ -832,20 +842,20 @@ export default function App() {
               </div>
             )}
 
-            {/* STEP 3: Empathetic Comfort Response & Continuous Chat */}
+            {/* STEP 3: Empathetic Comfort Response & Continuous Journal Chat */}
             {step === 'chat' && (
-              <div className="animate-fade-up flex flex-col rounded-3xl border border-[#eedfd5] bg-[#fffdf9]/90 shadow-sm backdrop-blur-sm dark:border-[#342e4a] dark:bg-[#211d30]/90">
+              <div className="paper-sheet animate-fade-up flex flex-col overflow-hidden rounded-3xl border border-[#dfd2be] bg-[#fffdf8]/95 dark:border-[#3e362f] dark:bg-[#28231e]/95">
                 {/* Chat Top Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e2d8] px-4 py-3.5 sm:px-7 sm:py-4 dark:border-[#332c48]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ebe0cf] px-4 py-3.5 sm:px-7 sm:py-4 dark:border-[#3a322b]">
                   <div className="flex min-w-0 items-center gap-2.5">
                     {selectedTopic && (
                       <TopicIcon topicId={selectedTopic.id} className="h-6 w-6 shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="font-display truncate text-sm font-semibold text-[#3b2f2f] sm:text-base dark:text-[#f6efe9]">
+                      <p className="font-display truncate text-sm font-semibold text-[#352c26] sm:text-base dark:text-[#f2e8d8]">
                         {selectedTopic ? selectedTopic.title : `คุยกับ${character.name}`}
                       </p>
-                      <p className="text-xs text-[#8a7676] dark:text-[#a89ab8]">
+                      <p className="text-xs text-[#6b5d52] dark:text-[#beb1a0]">
                         คุยต่อได้เรื่อยๆ เลยนะ {character.name}อยู่เป็นเพื่อนตรงนี้
                       </p>
                     </div>
@@ -854,7 +864,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleResetToHome}
-                    className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-[#e6d5c8] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#6e5c5c] transition-colors hover:bg-[#f7ece4] hover:text-[#3b2f2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:border-[#3e3756] dark:text-[#c7bad6] dark:hover:bg-[#2e2842] dark:hover:text-[#f6efe9]"
+                    className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-[#dfd2be] bg-[#f9f3e8] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#5a4d43] transition-colors hover:bg-[#f2e6d6] hover:text-[#352c26] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:border-[#433b33] dark:bg-[#312b25] dark:text-[#e5dac9] dark:hover:bg-[#3c342d]"
                   >
                     <ResetLoopIcon className="h-3.5 w-3.5" />
                     <span>เริ่มคุยเรื่องใหม่</span>
@@ -862,7 +872,7 @@ export default function App() {
                 </div>
 
                 {/* Conversation Thread */}
-                <div className="max-h-[540px] min-h-[300px] space-y-5 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6">
+                <div className="max-h-[560px] min-h-[320px] space-y-6 overflow-y-auto px-4 py-6 sm:px-7 sm:py-7">
                   {messages.map((msg) => {
                     const isUser = msg.role === 'user';
                     const msgChar = getCharacterProfile(msg.characterId ?? character.id);
@@ -873,31 +883,33 @@ export default function App() {
                           isUser ? 'items-end' : 'items-start'
                         }`}
                       >
-                        <div className="mb-1 flex items-center gap-2 text-xs text-[#8e7b7b] dark:text-[#a698b8]">
+                        <div className="mb-1.5 flex items-center gap-2 text-xs text-[#7c6d60] dark:text-[#a89b8b]">
                           {!isUser && (
                             <CharacterAvatarIcon characterId={msgChar.id} className="h-5 w-5" />
                           )}
-                          <span>{isUser ? 'เธอ' : msgChar.name}</span>
+                          <span className="font-medium">{isUser ? 'เธอ' : msgChar.name}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">{msg.timestamp}</span>
                         </div>
 
                         {isUser ? (
-                          <div className="max-w-[88%] rounded-2xl rounded-tr-md bg-[#fae7da] px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-[#453333] sm:max-w-[82%] sm:text-base dark:bg-[#3d2e42] dark:text-[#f7eef5]">
+                          <div className="max-w-[88%] rounded-2xl rounded-tr-md border border-[#e7cbb6] bg-[#f6e4d5] px-4 py-3.5 text-[15px] leading-[1.85] whitespace-pre-line text-[#3a2f28] sm:max-w-[80%] sm:px-5 sm:text-base dark:border-[#524036] dark:bg-[#3b2e27] dark:text-[#f4eadc]">
                             {msg.content}
                           </div>
                         ) : (
-                          <div className="max-w-[95%] rounded-2xl rounded-tl-md border border-[#efe1d7] bg-[#fffaf5] px-4 py-4 text-sm leading-relaxed text-[#3b2f2f] sm:max-w-[90%] sm:px-5 sm:text-base dark:border-[#3a3352] dark:bg-[#28233a] dark:text-[#f3ecf8]">
-                            <p className="whitespace-pre-line">{msg.content}</p>
+                          <div className="journal-ruled-paper max-w-[96%] rounded-2xl rounded-tl-md border border-[#dfd2be] bg-[#faf5ea] px-5 py-4.5 text-[15px] leading-[1.85] text-[#352c26] sm:max-w-[92%] sm:px-6 sm:py-5 sm:text-base dark:border-[#40372f] dark:bg-[#231f1b] dark:text-[#f2e8d8]">
+                            <p className="max-w-prose whitespace-pre-line">{msg.content}</p>
 
                             {msg.gentleStep && (
-                              <div className="mt-4 border-t border-[#efe1d7] pt-3.5 dark:border-[#3a3352]">
-                                <p className="font-display text-xs font-semibold text-[#b26247] dark:text-[#f2b89a]">
-                                  วิธีดูแลใจเล็กๆ ที่ลองทำได้ตอนนี้
-                                </p>
-                                <p className="mt-1 text-sm leading-relaxed text-[#5c4a4a] dark:text-[#d5c8e6]">
-                                  {msg.gentleStep}
-                                </p>
+                              <div className="mt-4.5 border-t border-dashed border-[#d9c8b0] pt-4 dark:border-[#463d34]">
+                                <div className="rounded-xl bg-[#fffdf8]/90 px-4 py-3 dark:bg-[#2d2721]/90">
+                                  <p className="font-display text-xs font-semibold text-[#a3573d] dark:text-[#e9b392]">
+                                    วิธีดูแลใจเล็กๆ ที่ลองทำได้ตอนนี้
+                                  </p>
+                                  <p className="mt-1.5 max-w-prose text-[15px] leading-[1.85] text-[#55483f] dark:text-[#dfd3c2]">
+                                    {msg.gentleStep}
+                                  </p>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -909,12 +921,12 @@ export default function App() {
                   {/* Typing / Listening indicator */}
                   {isReplying && (
                     <div className="animate-fade-up flex flex-col items-start">
-                      <div className="mb-1 flex items-center gap-2 text-xs text-[#8e7b7b] dark:text-[#a698b8]">
+                      <div className="mb-1.5 flex items-center gap-2 text-xs text-[#7c6d60] dark:text-[#a89b8b]">
                         <CharacterAvatarIcon characterId={character.id} className="h-5 w-5" />
-                        <span>{character.name}</span>
+                        <span className="font-medium">{character.name}</span>
                       </div>
-                      <div className="inline-flex items-center gap-3 rounded-2xl rounded-tl-md border border-[#efe1d7] bg-[#fffaf5] px-5 py-3.5 text-sm text-[#6e5c5c] dark:border-[#3a3352] dark:bg-[#28233a] dark:text-[#c7bad6]">
-                        <span>{character.name}กำลังตั้งใจรับฟังและตอบเธอนะ...</span>
+                      <div className="inline-flex items-center gap-3 rounded-2xl rounded-tl-md border border-[#dfd2be] bg-[#faf5ea] px-5 py-3.5 text-sm leading-relaxed text-[#6b5d52] dark:border-[#40372f] dark:bg-[#231f1b] dark:text-[#beb1a0]">
+                        <span>{character.name}กำลังตั้งใจรับฟังและค่อยๆ เรียบเรียงคำตอบให้เธอนะ...</span>
                       </div>
                     </div>
                   )}
@@ -923,7 +935,7 @@ export default function App() {
                 </div>
 
                 {/* Quick Gentle Replies & Continuous Chat Composer */}
-                <div className="border-t border-[#f0e2d8] bg-[#fcf6f0]/70 px-4 py-4 sm:px-7 dark:border-[#332c48] dark:bg-[#1c182a]/70">
+                <div className="border-t border-[#ebe0cf] bg-[#f7f0e3]/85 px-4 py-4 sm:px-7 dark:border-[#3a322b] dark:bg-[#201c18]/85">
                   <div className="mb-3 flex flex-wrap gap-2">
                     {QUICK_CHAT_REPLIES.map((prompt) => (
                       <button
@@ -931,7 +943,7 @@ export default function App() {
                         type="button"
                         disabled={isReplying}
                         onClick={() => handleSendChatMessage(prompt)}
-                        className="min-h-[40px] rounded-xl border border-[#e8d7cc] bg-[#fffdf9] px-3 py-1.5 text-xs text-[#665353] transition-colors hover:border-[#d9b29d] hover:bg-[#fdf1e8] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c97a5d] dark:border-[#3a3352] dark:bg-[#262137] dark:text-[#d3c6e3] dark:hover:bg-[#322b47]"
+                        className="min-h-[40px] rounded-xl border border-[#dfd2be] bg-[#fffdf8] px-3 py-1.5 text-xs text-[#594c42] transition-colors hover:border-[#cfa98e] hover:bg-[#f8ede1] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#b56549] dark:border-[#413931] dark:bg-[#2c2721] dark:text-[#dfd3c2] dark:hover:bg-[#38312a]"
                       >
                         {prompt}
                       </button>
@@ -960,13 +972,13 @@ export default function App() {
                         }
                       }}
                       placeholder={`พิมพ์คุยต่อกับ${character.name}ได้เลยนะ...`}
-                      className="max-h-32 min-h-[48px] flex-1 resize-none rounded-2xl border border-[#e6d4c8] bg-[#fffdf9] px-4 py-3 text-sm leading-relaxed text-[#3b2f2f] placeholder-[#9e8c8c] focus:border-[#c97a5d] focus:outline-none dark:border-[#3e3656] dark:bg-[#231e33] dark:text-[#f6efe9] dark:placeholder-[#8d80a1] dark:focus:border-[#e5a284]"
+                      className="max-h-32 min-h-[48px] flex-1 resize-none rounded-2xl border border-[#dfd2be] bg-[#fffdf8] px-4 py-3 text-[15px] leading-[1.75] text-[#352c26] placeholder-[#958678] focus:border-[#b56549] focus:outline-none dark:border-[#433b33] dark:bg-[#28231e] dark:text-[#f2e8d8] dark:placeholder-[#8c7f70] dark:focus:border-[#e4a27e]"
                     />
                     <button
                       type="submit"
                       disabled={isReplying || !chatInput.trim()}
                       aria-label="ส่งข้อความ"
-                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#c97a5d] text-white shadow-sm transition-all hover:bg-[#b5684c] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:bg-[#e5a284] dark:text-[#1f1829] dark:hover:bg-[#f0b499]"
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#b56549] text-white shadow-sm transition-all hover:bg-[#9f553c] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:bg-[#e4a27e] dark:text-[#1e1a17] dark:hover:bg-[#eeb291]"
                     >
                       <SendPaperPlaneIcon className="h-4 w-4" />
                     </button>
@@ -979,14 +991,14 @@ export default function App() {
       </main>
 
       {/* Gentle Polite Mental Health Helpline Footer */}
-      <footer className="mt-auto border-t border-[#eedfd5]/80 bg-[#fcf5ee]/75 py-4 backdrop-blur-sm dark:border-[#302a45]/80 dark:bg-[#171422]/75">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-[#786565] sm:flex-row sm:px-6 sm:text-left dark:text-[#b0a2c2]">
-          <p className="leading-relaxed">
+      <footer className="mt-auto border-t border-[#dfd2be]/85 bg-[#f4ebdc]/80 py-4 backdrop-blur-sm dark:border-[#39322b]/85 dark:bg-[#1a1714]/85">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-[#6b5d52] sm:flex-row sm:px-6 sm:text-left dark:text-[#beb1a0]">
+          <p className="leading-[1.75]">
             หากวันนี้ความรู้สึกหนักเกินกว่าจะแบกไว้ลำพัง มีผู้เชี่ยวชาญพร้อมรับฟังคุณอย่างปลอดภัยและไม่ตัดสิน
           </p>
           <a
             href="tel:1323"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 font-medium whitespace-nowrap text-[#a85c43] transition-colors hover:bg-[#f5e6dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:text-[#f2b89a] dark:hover:bg-[#2a243d]"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 font-medium whitespace-nowrap text-[#a3573d] transition-colors hover:bg-[#ebdecb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:text-[#e9b392] dark:hover:bg-[#2d2721]"
           >
             <PhoneCareIcon className="h-4 w-4 shrink-0" />
             <span className="tabular-nums">สายด่วนสุขภาพจิต 1323 · ฟรี ตลอด 24 ชม.</span>

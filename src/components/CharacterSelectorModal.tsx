@@ -36,35 +36,35 @@ export function CharacterSelectorModal({
                 onClose();
               }}
               aria-pressed={active}
-              className={`relative flex flex-col items-start rounded-2xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] ${
+              className={`relative flex flex-col items-start rounded-2xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] ${
                 active
-                  ? 'border-[#d68c70] bg-[#fbe8dc] shadow-xs dark:border-[#e5a284] dark:bg-[#3e2e3d]'
-                  : 'border-[#efe0d6] bg-[#fffaf5] hover:border-[#dfb8a4] hover:bg-[#fdf2e9] dark:border-[#38314f] dark:bg-[#272238] dark:hover:bg-[#302944]'
+                  ? 'border-[#d38d6f] bg-[#f8e7da] shadow-xs dark:border-[#e4a27e] dark:bg-[#3a2d26]'
+                  : 'border-[#e6dac8] bg-[#f9f3e8] hover:border-[#d3bca3] hover:bg-[#f4ebdc] dark:border-[#3e362f] dark:bg-[#2f2923] dark:hover:border-[#55493f] dark:hover:bg-[#373029]'
               }`}
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/85 shadow-xs dark:bg-[#1d182b]">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#e9decb] bg-[#fffdf8] shadow-xs dark:border-[#443b33] dark:bg-[#221e1a]">
                     <CharacterAvatarIcon characterId={profile.id} className="h-10 w-10" />
                   </span>
                   <div>
-                    <p className="font-display text-base font-semibold text-[#3b2f2f] dark:text-[#f6efe9]">
+                    <p className="font-display text-base font-semibold text-[#352c26] dark:text-[#f2e8d8]">
                       {profile.name}
                     </p>
-                    <p className="text-xs text-[#8a7676] dark:text-[#b4a7c6]">
+                    <p className="text-xs text-[#6b5d52] dark:text-[#beb1a0]">
                       {profile.speciesLabel}
                     </p>
                   </div>
                 </div>
 
                 {active && (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#c97a5d] text-white dark:bg-[#e5a284] dark:text-[#1f1829]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#b56549] text-white dark:bg-[#e4a27e] dark:text-[#1e1a17]">
                     <CheckMarkIcon className="h-4 w-4" />
                   </span>
                 )}
               </div>
 
-              <p className="mt-3 text-xs leading-relaxed text-[#6b5858] dark:text-[#c7bad6]">
+              <p className="mt-3 text-xs leading-[1.75] text-[#5c4f45] dark:text-[#cfc2b1]">
                 {profile.description}
               </p>
             </button>

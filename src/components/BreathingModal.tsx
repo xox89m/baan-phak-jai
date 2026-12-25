@@ -107,17 +107,17 @@ export function BreathingModal({
           <div
             className={`absolute inset-0 rounded-full transition-transform duration-[4000ms] ease-in-out ${
               phase === 'inhale' || phase === 'hold'
-                ? 'scale-105 bg-gradient-to-br from-[#f8d7c4]/65 via-[#e9dff9]/65 to-[#fce7d8]/65 dark:from-[#f2b89a]/22 dark:via-[#a894e0]/22 dark:to-[#d99b82]/22'
-                : 'scale-85 bg-gradient-to-br from-[#f8d7c4]/35 via-[#e9dff9]/35 to-[#fce7d8]/35 dark:from-[#f2b89a]/10 dark:via-[#a894e0]/10 dark:to-[#d99b82]/10'
+                ? 'scale-105 bg-gradient-to-br from-[#f6d9c2]/65 via-[#e8efe2]/65 to-[#f7e7d4]/65 dark:from-[#e4a27e]/20 dark:via-[#9fb499]/18 dark:to-[#d9b282]/18'
+                : 'scale-85 bg-gradient-to-br from-[#f6d9c2]/35 via-[#e8efe2]/35 to-[#f7e7d4]/35 dark:from-[#e4a27e]/10 dark:via-[#9fb499]/10 dark:to-[#d9b282]/10'
             }`}
           />
           <div
-            className={`absolute inset-6 rounded-full border-2 transition-transform duration-[4000ms] ease-in-out ${
+            className={`absolute inset-6 rounded-full border-2 border-dashed transition-transform duration-[4000ms] ease-in-out ${
               phase === 'inhale'
-                ? 'scale-105 border-[#dc8e71]/60 dark:border-[#f2b89a]/55'
+                ? 'scale-105 border-[#c98061]/65 dark:border-[#e4a27e]/55'
                 : phase === 'hold'
-                  ? 'scale-105 border-[#9d8bd1]/70 dark:border-[#c3b3f0]/65'
-                  : 'scale-85 border-[#e3c8ba]/70 dark:border-[#4b4268]'
+                  ? 'scale-105 border-[#879f81]/70 dark:border-[#a9c2a2]/60'
+                  : 'scale-85 border-[#dcccb7]/80 dark:border-[#4b4239]'
             }`}
           />
 
@@ -130,21 +130,23 @@ export function BreathingModal({
           />
         </div>
 
-        <div className="mt-3 min-h-[72px] text-center">
+        <div className="mt-3 min-h-[76px] text-center">
           <div className="flex items-center justify-center gap-3">
-            <p className="font-display text-xl font-semibold text-[#b8694e] dark:text-[#f2b89a]">
+            <p className="font-display text-xl font-semibold text-[#a8593f] dark:text-[#e9b392]">
               {info.label}
             </p>
             {isRunning && (
-              <span className="font-display text-2xl font-bold text-[#6f5ca8] tabular-nums dark:text-[#cbbcf2]">
+              <span className="font-display text-2xl font-bold text-[#5d7758] tabular-nums dark:text-[#b7d0b1]">
                 {secondsLeft}
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-[#6e5c5c] dark:text-[#c0b4ce]">{info.hint}</p>
+          <p className="mt-1.5 text-sm leading-[1.75] text-[#6b5d52] dark:text-[#beb1a0]">
+            {info.hint}
+          </p>
         </div>
 
-        <p className="mt-2 text-xs text-[#8a7676] tabular-nums dark:text-[#a698b8]">
+        <p className="mt-2 text-xs text-[#7c6d60] tabular-nums dark:text-[#a89b8b]">
           หายใจครบแล้ว {completedCycles} รอบ
           {completedCycles >= 3
             ? ' · เก่งมากเลยนะ ใจค่อยๆ เบาลงแล้วใช่ไหม'
@@ -155,7 +157,7 @@ export function BreathingModal({
           <button
             type="button"
             onClick={handleToggle}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#c97a5d] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#b5684c] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:bg-[#e5a284] dark:text-[#1f1829] dark:hover:bg-[#f0b499]"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#b56549] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#9f553c] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:bg-[#e4a27e] dark:text-[#1e1a17] dark:hover:bg-[#eeb291]"
           >
             {isRunning ? <PauseBarsIcon className="h-4 w-4" /> : <PlayTriangleIcon className="h-4 w-4" />}
             <span className="whitespace-nowrap">
@@ -166,7 +168,7 @@ export function BreathingModal({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#e3d1c4] bg-transparent px-4 py-2.5 text-sm font-medium text-[#5e4d4d] transition-colors hover:bg-[#f7ece4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c97a5d] dark:border-[#3e3756] dark:text-[#d5cae4] dark:hover:bg-[#2d2740]"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#dfd2be] bg-[#fffdf8] px-4 py-2.5 text-sm font-medium text-[#52453b] transition-colors hover:bg-[#f5ece0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:border-[#433b33] dark:bg-[#312b25] dark:text-[#ece2d2] dark:hover:bg-[#3c342d]"
           >
             <ResetLoopIcon className="h-4 w-4" />
             <span className="whitespace-nowrap">เริ่มใหม่</span>
