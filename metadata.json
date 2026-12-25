@@ -1,0 +1,6 @@
+{
+  "name": "บ้านพักใจ (Baan Phak Jai)",
+  "description": "พื้นที่ปลอดภัยอบอุ่นใจสำหรับพักผ่อน รับฟัง และปลอบโยนความรู้สึกอย่างอ่อนโยนกับน้องเมฆ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
