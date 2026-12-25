@@ -117,7 +117,6 @@ export function MusicPlayerShell({
       return;
     }
     setUrlError(null);
-    // Stop built-in music when starting YouTube so sounds don't clash unintentionally
     if (preset !== 'off') {
       onSelectPreset('off');
     }
@@ -147,16 +146,14 @@ export function MusicPlayerShell({
 
   return (
     <>
-      {/* Backdrop when drawer is expanded */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#1c1713]/62 backdrop-blur-sm"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
           aria-hidden="true"
           onClick={onClose}
         />
       )}
 
-      {/* Persistent Container: Full Modal/Bottom-Sheet when open, hidden wrapper holding live YouTube iframe when minimized */}
       <div
         role={isOpen ? 'dialog' : undefined}
         aria-modal={isOpen ? 'true' : undefined}
@@ -170,25 +167,23 @@ export function MusicPlayerShell({
         <div
           className={
             isOpen
-              ? 'paper-sheet animate-fade-up pointer-events-auto flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-[#dfd2be] bg-[#fffdf8] sm:rounded-3xl dark:border-[#3e362f] dark:bg-[#28231e]'
+              ? 'sanctuary-surface animate-fade-up pointer-events-auto flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-[26px]'
               : ''
           }
         >
-          {/* Mobile grab handle */}
           {isOpen && (
             <div className="flex shrink-0 justify-center pt-2.5 sm:hidden" aria-hidden="true">
-              <div className="h-1.5 w-11 rounded-full bg-[#dfd2be] dark:bg-[#494038]" />
+              <div className="h-1.5 w-11 rounded-full bg-[var(--border-strong)]" />
             </div>
           )}
 
-          {/* Sticky Header — ALWAYS reachable */}
           {isOpen && (
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#ebe0cf] px-5 py-3.5 sm:px-6 sm:py-4 dark:border-[#383029]">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-5 py-3.5 sm:px-6 sm:py-4">
               <div className="min-w-0">
-                <h2 className="font-display truncate text-lg font-semibold text-[#352c26] sm:text-xl dark:text-[#f2e8d8]">
+                <h2 className="font-display truncate text-lg font-semibold text-[var(--ink-primary)] sm:text-[19px]">
                   เสียงและเพลงผ่อนคลาย
                 </h2>
-                <p className="mt-0.5 truncate text-xs text-[#6b5d52] dark:text-[#beb1a0]">
+                <p className="mt-0.5 truncate text-[12.5px] text-[var(--ink-secondary)]">
                   เลือกฟังเสียงในตัวแบบไม่มีโฆษณา หรือเปิดเพลงจาก YouTube
                 </p>
               </div>
@@ -197,7 +192,7 @@ export function MusicPlayerShell({
                 type="button"
                 onClick={onClose}
                 aria-label="ปิดหน้าต่างเครื่องเล่นเพลง"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2be] bg-[#f9f3e8] px-3.5 py-2 text-sm font-medium whitespace-nowrap text-[#4e4138] transition-colors hover:bg-[#f2e6d6] hover:text-[#352c26] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b56549] dark:border-[#453c34] dark:bg-[#312b25] dark:text-[#f2e8d8] dark:hover:bg-[#3c342d]"
+                className="sanctuary-subtle inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 <CloseXIcon className="h-4 w-4" />
                 <span>ปิด</span>
@@ -205,17 +200,16 @@ export function MusicPlayerShell({
             </div>
           )}
 
-          {/* Tabs */}
           {isOpen && (
-            <div className="shrink-0 border-b border-[#ebe0cf] px-5 py-3 sm:px-6 dark:border-[#383029]">
-              <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#f3eadc] p-1 dark:bg-[#1f1b17]">
+            <div className="shrink-0 border-b border-[var(--border-hairline)] px-5 py-3 sm:px-6">
+              <div className="grid grid-cols-2 gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab('builtin')}
-                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap transition-all sm:text-sm ${
+                  className={`flex min-h-[42px] items-center justify-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-all sm:text-[14px] ${
                     activeTab === 'builtin'
-                      ? 'bg-[#fffdf8] text-[#a3573d] shadow-xs dark:bg-[#342d26] dark:text-[#e9b392]'
-                      : 'text-[#6b5d52] hover:text-[#352c26] dark:text-[#beb1a0] dark:hover:text-[#f2e8d8]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   <MusicNoteIcon className="h-4 w-4" />
@@ -224,10 +218,10 @@ export function MusicPlayerShell({
                 <button
                   type="button"
                   onClick={() => setActiveTab('youtube')}
-                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap transition-all sm:text-sm ${
+                  className={`flex min-h-[42px] items-center justify-center gap-2 rounded-full px-3 py-2 text-[13px] font-medium whitespace-nowrap transition-all sm:text-[14px] ${
                     activeTab === 'youtube'
-                      ? 'bg-[#fffdf8] text-[#a3573d] shadow-xs dark:bg-[#342d26] dark:text-[#e9b392]'
-                      : 'text-[#6b5d52] hover:text-[#352c26] dark:text-[#beb1a0] dark:hover:text-[#f2e8d8]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs'
+                      : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
                   <YoutubePlayIcon className="h-4 w-4" />
@@ -237,7 +231,6 @@ export function MusicPlayerShell({
             </div>
           )}
 
-          {/* Scrollable Body */}
           <div
             className={
               isOpen
@@ -245,15 +238,14 @@ export function MusicPlayerShell({
                 : ''
             }
           >
-            {/* TAB 1: Built-in 100% Ad-free Web Audio */}
             {isOpen && activeTab === 'builtin' && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ebe0cf] bg-[#f8f1e4] px-4 py-3 dark:border-[#3c342d] dark:bg-[#221e1a]">
-                  <div className="flex items-center gap-2.5 text-sm font-medium text-[#4d4037] dark:text-[#ece2d2]">
+                <div className="sanctuary-subtle flex items-center justify-between gap-3 rounded-[18px] px-4 py-3">
+                  <div className="flex items-center gap-2.5 text-[14px] font-medium text-[var(--ink-primary)]">
                     {preset === 'off' ? (
-                      <VolumeOffIcon className="h-4 w-4 text-[#8c7d70]" />
+                      <VolumeOffIcon className="h-4 w-4 text-[var(--ink-muted)]" />
                     ) : (
-                      <VolumeOnIcon className="h-4 w-4 text-[#b56549] dark:text-[#e4a27e]" />
+                      <VolumeOnIcon className="h-4 w-4 text-[var(--accent)]" />
                     )}
                     <span>ระดับเสียง</span>
                   </div>
@@ -265,9 +257,9 @@ export function MusicPlayerShell({
                       value={Math.round(volume * 100)}
                       onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
                       aria-label="ปรับระดับเสียงเพลงผ่อนคลาย"
-                      className="h-2 w-full cursor-pointer accent-[#b56549] dark:accent-[#e4a27e]"
+                      className="h-2 w-full cursor-pointer accent-[var(--accent)]"
                     />
-                    <span className="w-10 text-right text-xs text-[#6b5d52] tabular-nums dark:text-[#beb1a0]">
+                    <span className="w-10 text-right text-[12.5px] text-[var(--ink-secondary)] tabular-nums">
                       {Math.round(volume * 100)}%
                     </span>
                   </div>
@@ -288,14 +280,14 @@ export function MusicPlayerShell({
                             onSelectPreset(item.id);
                           }
                         }}
-                        className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-all ${
+                        className={`flex min-h-[60px] w-full items-center justify-between gap-3 rounded-[18px] px-4 py-3 text-left transition-all ${
                           active
-                            ? 'border-[#d38d6f] bg-[#f8e7da] text-[#7a3f2b] dark:border-[#e4a27e] dark:bg-[#3a2d26] dark:text-[#f8cfb7]'
-                            : 'border-[#e6dac8] bg-[#f9f3e8] text-[#3c322b] hover:bg-[#f3eadc] dark:border-[#3e362f] dark:bg-[#2f2923] dark:text-[#f2e8d8] dark:hover:bg-[#373029]'
+                            ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
+                            : 'sanctuary-subtle text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#ebe0cf] bg-[#fffdf8] text-[#b56549] dark:border-[#443b33] dark:bg-[#221e1a] dark:text-[#e4a27e]">
+                          <span className="sanctuary-elevated flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] text-[var(--accent)]">
                             {item.kind === 'rain' ? (
                               <RainDropIcon className="h-5 w-5" />
                             ) : item.kind === 'wind' ? (
@@ -305,14 +297,14 @@ export function MusicPlayerShell({
                             )}
                           </span>
                           <div>
-                            <p className="text-sm font-medium">{item.title}</p>
-                            <p className="mt-0.5 text-xs leading-relaxed text-[#6b5d52] dark:text-[#beb1a0]">
+                            <p className="text-[14px] font-medium">{item.title}</p>
+                            <p className="mt-0.5 text-[12.5px] text-[var(--ink-secondary)]">
                               {item.subtitle}
                             </p>
                           </div>
                         </div>
 
-                        <span className="shrink-0 text-xs font-medium whitespace-nowrap">
+                        <span className="shrink-0 text-[12.5px] font-semibold whitespace-nowrap text-[var(--accent)]">
                           {active ? 'กำลังเล่น · หยุด' : 'เปิดฟัง'}
                         </span>
                       </button>
@@ -320,13 +312,13 @@ export function MusicPlayerShell({
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#7c6d60] dark:text-[#a89b8b]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[12.5px] text-[var(--ink-muted)]">
                   <span>สร้างเสียงด้วยระบบในเบราว์เซอร์ ไม่มีโฆษณา 100%</span>
                   {preset !== 'off' && (
                     <button
                       type="button"
                       onClick={onClose}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 py-1.5 font-medium text-[#a3573d] hover:bg-[#f4e8dc] dark:text-[#e9b392] dark:hover:bg-[#362f28]"
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
                     >
                       <ChevronDownIcon className="h-4 w-4" />
                       <span>พับเก็บแล้วกลับไปคุยต่อ</span>
@@ -336,7 +328,6 @@ export function MusicPlayerShell({
               </div>
             )}
 
-            {/* TAB 2: YouTube Player — iframe stays mounted even when collapsed so audio continues! */}
             <div className={isOpen && activeTab === 'youtube' ? 'space-y-4' : ''}>
               {isOpen && activeTab === 'youtube' && (
                 <form
@@ -348,7 +339,7 @@ export function MusicPlayerShell({
                 >
                   <label
                     htmlFor="youtube-url-input"
-                    className="block text-xs font-medium text-[#6b5d52] dark:text-[#beb1a0]"
+                    className="block text-[13px] font-medium text-[var(--ink-secondary)]"
                   >
                     วางลิงก์ YouTube (รองรับ watch, youtu.be, shorts และ playlist)
                   </label>
@@ -362,29 +353,28 @@ export function MusicPlayerShell({
                         if (urlError) setUrlError(null);
                       }}
                       placeholder="https://www.youtube.com/watch?v=..."
-                      className="min-h-[44px] flex-1 rounded-2xl border border-[#dfd2be] bg-[#faf4e8] px-3.5 py-2 text-sm text-[#352c26] placeholder-[#958678] focus:border-[#b56549] focus:outline-none dark:border-[#433b33] dark:bg-[#201c18] dark:text-[#f2e8d8] dark:placeholder-[#8c7f70] dark:focus:border-[#e4a27e]"
+                      className="sanctuary-subtle min-h-[44px] flex-1 rounded-full px-4 py-2 text-[14px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-[#b56549] px-4 py-2 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-[#9f553c] dark:bg-[#e4a27e] dark:text-[#1e1a17] dark:hover:bg-[#eeb291]"
+                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-[var(--accent-fg)] transition-all hover:brightness-95"
                     >
                       <PlayTriangleIcon className="h-4 w-4" />
                       <span>เปิดเพลง</span>
                     </button>
                   </div>
                   {urlError && (
-                    <p className="text-xs text-[#b54d42] dark:text-[#f09d95]">{urlError}</p>
+                    <p className="text-[12.5px] text-rose-600 dark:text-rose-300">{urlError}</p>
                   )}
                 </form>
               )}
 
-              {/* Active YouTube Embed — stays mounted whenever activeYoutube !== null */}
               {activeYoutube && (
                 <div className={isOpen && activeTab === 'youtube' ? 'space-y-2.5' : ''}>
                   <div
                     className={
                       isOpen && activeTab === 'youtube'
-                        ? 'overflow-hidden rounded-2xl border border-[#dfd2be] bg-black dark:border-[#433b33]'
+                        ? 'overflow-hidden rounded-[18px] border border-[var(--border-hairline)] bg-black'
                         : 'h-px w-px overflow-hidden'
                     }
                   >
@@ -404,7 +394,7 @@ export function MusicPlayerShell({
                       <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#f5e8dc] px-3.5 py-2 text-xs font-medium text-[#7d432e] transition-colors hover:bg-[#eddac8] dark:bg-[#3a2d26] dark:text-[#f4c8af] dark:hover:bg-[#46362e]"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2 text-[13px] font-medium text-[var(--ink-primary)] transition-colors hover:brightness-97"
                       >
                         <ChevronDownIcon className="h-4 w-4" />
                         <span>พับเก็บเป็นแถบเล็กเพื่อคุยต่อ</span>
@@ -413,7 +403,7 @@ export function MusicPlayerShell({
                       <button
                         type="button"
                         onClick={handleStopYoutube}
-                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[#7a695c] transition-colors hover:bg-[#f4ebdc] dark:text-[#beb1a0] dark:hover:bg-[#342d26]"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-subtle)]"
                       >
                         <CloseXIcon className="h-3.5 w-3.5" />
                         <span>หยุดเล่น YouTube</span>
@@ -425,9 +415,8 @@ export function MusicPlayerShell({
 
               {isOpen && activeTab === 'youtube' && (
                 <>
-                  {/* Curated Relaxing Presets */}
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-[#6b5d52] dark:text-[#beb1a0]">
+                    <p className="text-[13px] font-medium text-[var(--ink-secondary)]">
                       รายการเพลงบรรยากาศผ่อนคลายที่เตรียมไว้ให้
                     </p>
                     <div className="grid grid-cols-1 gap-2">
@@ -439,24 +428,23 @@ export function MusicPlayerShell({
                             setUrlInput(track.url);
                             handleLoadYoutubeUrl(track.url, track.title);
                           }}
-                          className="flex min-h-[54px] items-center justify-between gap-3 rounded-2xl border border-[#e6dac8] bg-[#f9f3e8] px-4 py-2.5 text-left transition-colors hover:bg-[#f3eadc] dark:border-[#3e362f] dark:bg-[#2f2923] dark:hover:bg-[#373029]"
+                          className="sanctuary-subtle flex min-h-[56px] items-center justify-between gap-3 rounded-[18px] px-4 py-2.5 text-left transition-colors hover:border-[var(--border-strong)]"
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-[#352c26] dark:text-[#f2e8d8]">
+                            <p className="truncate text-[14px] font-medium text-[var(--ink-primary)]">
                               {track.title}
                             </p>
-                            <p className="truncate text-xs text-[#6b5d52] dark:text-[#beb1a0]">
+                            <p className="truncate text-[12.5px] text-[var(--ink-secondary)]">
                               {track.subtitle}
                             </p>
                           </div>
-                          <PlayTriangleIcon className="h-4 w-4 shrink-0 text-[#b56549] dark:text-[#e4a27e]" />
+                          <PlayTriangleIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Polite privacy & ad disclaimer */}
-                  <p className="rounded-2xl border border-[#ebe0cf] bg-[#faf4e8] px-4 py-3 text-xs leading-[1.75] text-[#6b5d52] dark:border-[#3b332c] dark:bg-[#221e1a] dark:text-[#beb1a0]">
+                  <p className="font-prose sanctuary-subtle rounded-[16px] px-4 py-3 text-[13px] leading-[1.75] text-[var(--ink-secondary)]">
                     เครื่องเล่นนี้เชื่อมต่อแบบโหมดเพิ่มความเป็นส่วนตัว (youtube-nocookie.com)
                     อย่างไรก็ตามการแสดงโฆษณาขึ้นอยู่กับเงื่อนไขของ YouTube
                     หากต้องการฟังเพลงผ่อนคลายแบบไม่มีโฆษณาแน่นอน แนะนำเลือกแท็บ
@@ -471,14 +459,14 @@ export function MusicPlayerShell({
 
       {/* Persistent Collapsible Mini-Bar at bottom while chatting */}
       {!isOpen && isAnyAudioPlaying && (
-        <div className="fixed right-3 bottom-3 left-3 z-40 mx-auto max-w-xl pb-[env(safe-area-inset-bottom)]">
-          <div className="paper-sheet flex items-center justify-between gap-3 rounded-2xl border border-[#dfd2be] bg-[#fffdf8]/95 px-4 py-2.5 backdrop-blur-md dark:border-[#433b33] dark:bg-[#28231e]/95">
+        <div className="fixed right-3 bottom-3 left-3 z-40 mx-auto max-w-[1160px] pb-[env(safe-area-inset-bottom)]">
+          <div className="sanctuary-surface flex items-center justify-between gap-3 rounded-[20px] px-4 py-2.5">
             <button
               type="button"
               onClick={onOpen}
-              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left"
+              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f8e7da] text-[#a8593f] dark:bg-[#3a2d26] dark:text-[#e9b392]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
                 {activeYoutube ? (
                   <YoutubePlayIcon className="h-4 w-4" />
                 ) : (
@@ -486,11 +474,13 @@ export function MusicPlayerShell({
                 )}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[#352c26] sm:text-sm dark:text-[#f2e8d8]">
+                <p className="truncate text-[13.5px] font-semibold text-[var(--ink-primary)] sm:text-[14px]">
                   {miniBarLabel}
                 </p>
-                <p className="text-[11px] text-[#7c6d60] dark:text-[#a89b8b]">
-                  แตะเพื่อเปิดหน้าต่างเพลงหรือปรับเสียง
+                <p className="text-[12px] text-[var(--ink-secondary)]">
+                  {activeYoutube
+                    ? 'กำลังเล่นจาก YouTube · แตะเพื่อเปิดหน้าต่างเพลง'
+                    : 'ไม่มีโฆษณา 100% · แตะเพื่อเปิดเครื่องเล่นหรือปรับเสียง'}
                 </p>
               </div>
             </button>
@@ -499,17 +489,17 @@ export function MusicPlayerShell({
               <button
                 type="button"
                 onClick={onOpen}
-                aria-label="ขยายเครื่องเล่นเพลง"
-                className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#dfd2be] bg-[#f9f3e8] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#4e4138] hover:bg-[#f2e6d6] dark:border-[#453c34] dark:bg-[#312b25] dark:text-[#f2e8d8] dark:hover:bg-[#3c342d]"
+                aria-label="เปิดเครื่องเล่นเพลง"
+                className="sanctuary-subtle inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
               >
                 <ChevronUpIcon className="h-3.5 w-3.5" />
-                <span>ขยาย</span>
+                <span>เปิดเครื่องเล่น</span>
               </button>
               <button
                 type="button"
                 onClick={handleStopAll}
                 aria-label="ปิดเพลง"
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[#7a695c] hover:bg-[#f4ebdc] hover:text-[#352c26] dark:text-[#beb1a0] dark:hover:bg-[#342d26]"
+                className="sanctuary-subtle inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
               >
                 <CloseXIcon className="h-4 w-4" />
               </button>

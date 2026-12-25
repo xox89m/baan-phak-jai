@@ -364,6 +364,111 @@ class AmbientAudioEngine {
     });
   }
 
+  /** Soft adorable puppy bark ("บ๊อก!") synthesized via Web Audio when sound is active */
+  public playDogBark() {
+    if (this.currentPreset === 'off') return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    [0, 0.22].forEach((offset, idx) => {
+      const now = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      const baseFreq = idx === 0 ? 310 : 350;
+      osc.frequency.setValueAtTime(baseFreq * 0.85, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.045);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.14);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(720, now);
+      filter.Q.value = 1.6;
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.09, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    });
+  }
+
+  /** Delicate songbird chirp ("จิ๊บ~") synthesized via Web Audio when sound is active */
+  public playBirdChirp() {
+    if (this.currentPreset === 'off') return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    [0, 0.18].forEach((offset, idx) => {
+      const now = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const start = idx === 0 ? 1480 : 1620;
+      const peak = idx === 0 ? 2180 : 2360;
+      osc.frequency.setValueAtTime(start, now);
+      osc.frequency.exponentialRampToValueAtTime(peak, now + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(start * 1.12, now + 0.12);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.042, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    });
+  }
+
+  /** Gentle crisp hamster seed nibble sound when sound is active */
+  public playHamsterMunch() {
+    if (this.currentPreset === 'off') return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    [0, 0.11, 0.22, 0.34].forEach((offset, idx) => {
+      const now = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(640 + (idx % 2) * 140, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.036, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    });
+  }
+
+  /** Cozy warm breeze chime when Nong Mek sips cocoa */
+  public playCloudSip() {
+    if (this.currentPreset === 'off') return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+    [440, 554.37, 659.25].forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.12;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.036, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+      osc.connect(gain);
+      gain.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.9);
+    });
+  }
+
   public dispose() {
     this.stopMelodyLoop();
     if (this.rainModTimer) {

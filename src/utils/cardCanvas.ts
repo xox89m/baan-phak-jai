@@ -193,43 +193,29 @@ export async function downloadCardAsImage(
 
   const bgGrad = ctx.createLinearGradient(0, 0, width, height);
   if (isDark) {
-    bgGrad.addColorStop(0, '#1e1b18');
-    bgGrad.addColorStop(0.55, '#24201c');
-    bgGrad.addColorStop(1, '#1a1714');
+    bgGrad.addColorStop(0, '#1A1715');
+    bgGrad.addColorStop(1, '#1A1715');
   } else {
-    bgGrad.addColorStop(0, '#f7f1e5');
-    bgGrad.addColorStop(0.55, '#f4ebd9');
-    bgGrad.addColorStop(1, '#efe4d0');
+    bgGrad.addColorStop(0, '#EFE6D5');
+    bgGrad.addColorStop(1, '#EFE6D5');
   }
   ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
-
-  const halo1 = ctx.createRadialGradient(220, 240, 20, 220, 240, 380);
-  halo1.addColorStop(0, isDark ? 'rgba(228, 162, 126, 0.14)' : 'rgba(235, 195, 152, 0.34)');
-  halo1.addColorStop(1, 'rgba(235, 195, 152, 0)');
-  ctx.fillStyle = halo1;
-  ctx.fillRect(0, 0, width, height);
-
-  const halo2 = ctx.createRadialGradient(860, 1080, 20, 860, 1080, 420);
-  halo2.addColorStop(0, isDark ? 'rgba(159, 180, 153, 0.1)' : 'rgba(196, 212, 186, 0.28)');
-  halo2.addColorStop(1, 'rgba(196, 212, 186, 0)');
-  ctx.fillStyle = halo2;
   ctx.fillRect(0, 0, width, height);
 
   // Main stationery paper sheet
   const pad = 76;
   drawRoundedRect(ctx, pad, pad, width - pad * 2, height - pad * 2, 42);
-  ctx.fillStyle = isDark ? '#28231e' : '#fffdf8';
+  ctx.fillStyle = isDark ? '#25201D' : '#FAF5EA';
   ctx.fill();
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = isDark ? '#433a32' : '#dfd2be';
+  ctx.strokeStyle = isDark ? '#463D36' : '#DCCBB4';
   ctx.stroke();
 
-  // Subtle horizontal notebook ruled lines inside the card
+  // Subtle horizontal notebook ruled lines inside the card (#EAE0CE / #38312B)
   ctx.save();
   drawRoundedRect(ctx, pad + 20, pad + 20, width - (pad + 20) * 2, height - (pad + 20) * 2, 30);
   ctx.clip();
-  ctx.strokeStyle = isDark ? 'rgba(190, 177, 160, 0.08)' : 'rgba(196, 178, 152, 0.22)';
+  ctx.strokeStyle = isDark ? 'rgba(70, 61, 54, 0.45)' : 'rgba(234, 224, 206, 0.85)';
   ctx.lineWidth = 1.5;
   for (let lineY = 390; lineY < height - pad - 40; lineY += 54) {
     ctx.beginPath();
@@ -244,27 +230,35 @@ export async function downloadCardAsImage(
   ctx.setLineDash([8, 8]);
   drawRoundedRect(ctx, pad + 22, pad + 22, width - (pad + 22) * 2, height - (pad + 22) * 2, 30);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = isDark ? 'rgba(190, 177, 160, 0.2)' : 'rgba(196, 172, 146, 0.45)';
+  ctx.strokeStyle = isDark ? '#463D36' : '#DCCBB4';
   ctx.stroke();
   ctx.restore();
 
-  // Top decorative washi tape strip
+  // Top decorative washi tape strip matching companion
+  const tapeColor =
+    characterId === 'bird'
+      ? isDark ? 'rgba(107, 136, 112, 0.55)' : '#DFE9DA'
+      : characterId === 'hamster'
+        ? isDark ? 'rgba(181, 152, 95, 0.5)' : '#F7E9C4'
+        : characterId === 'dog'
+          ? isDark ? 'rgba(217, 138, 104, 0.5)' : '#F6DFD5'
+          : isDark ? 'rgba(130, 160, 180, 0.45)' : '#DDE9F0';
   ctx.save();
   ctx.translate(width / 2, pad + 4);
   ctx.rotate(-0.025);
-  ctx.fillStyle = isDark ? 'rgba(228, 162, 126, 0.45)' : 'rgba(232, 177, 149, 0.72)';
-  ctx.fillRect(-110, -20, 220, 42);
+  ctx.fillStyle = tapeColor;
+  ctx.fillRect(-114, -20, 228, 42);
   ctx.restore();
 
   const cx = width / 2;
   drawCharacterSeal(ctx, card.characterId ?? characterId, cx, 244, isDark);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = isDark ? '#beb1a0' : '#7c6d60';
+  ctx.fillStyle = isDark ? '#C7B9A6' : '#66574C';
   ctx.font = '500 28px "IBM Plex Sans Thai", sans-serif';
   ctx.fillText('บ้านพักใจ · การ์ดกำลังใจวันนี้', cx, 358);
 
-  ctx.fillStyle = isDark ? '#e9b392' : '#a8593f';
+  ctx.fillStyle = isDark ? '#D98A68' : '#C67352';
   ctx.font = '600 42px "Mali", "IBM Plex Sans Thai", sans-serif';
   const titleLines = wrapThaiText(ctx, card.title, width - 260);
   let y = 442;
@@ -273,7 +267,7 @@ export async function downloadCardAsImage(
     y += 58;
   }
 
-  ctx.strokeStyle = isDark ? 'rgba(228, 162, 126, 0.3)' : 'rgba(181, 101, 73, 0.25)';
+  ctx.strokeStyle = isDark ? '#463D36' : '#DCCBB4';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx - 64, y + 10);
@@ -281,8 +275,8 @@ export async function downloadCardAsImage(
   ctx.stroke();
 
   y += 96;
-  ctx.fillStyle = isDark ? '#f2e8d8' : '#352c26';
-  ctx.font = '500 44px "Mali", "IBM Plex Sans Thai", sans-serif';
+  ctx.fillStyle = isDark ? '#F3EAD8' : '#332922';
+  ctx.font = '600 44px "Mali", "IBM Plex Sans Thai", sans-serif';
   const quoteLines = wrapThaiText(ctx, `“${card.quote}”`, width - 250);
   for (const line of quoteLines) {
     ctx.fillText(line, cx, y);
@@ -294,14 +288,17 @@ export async function downloadCardAsImage(
   const boxH = Math.max(124, reminderLines.length * 48 + 64);
 
   drawRoundedRect(ctx, 150, reminderY, width - 300, boxH, 24);
-  ctx.fillStyle = isDark ? 'rgba(49, 43, 37, 0.92)' : 'rgba(249, 243, 232, 0.95)';
+  ctx.fillStyle = isDark ? '#2C392E' : '#DFE9DA';
   ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = isDark ? 'rgba(190, 177, 160, 0.2)' : 'rgba(216, 198, 174, 0.7)';
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = '#6B8870';
   ctx.stroke();
+  ctx.restore();
 
-  ctx.fillStyle = isDark ? '#dfd3c2' : '#55483f';
-  ctx.font = '400 30px "IBM Plex Sans Thai", sans-serif';
+  ctx.fillStyle = isDark ? '#F3EAD8' : '#332922';
+  ctx.font = '400 30px "IBM Plex Sans Thai Looped", "IBM Plex Sans Thai", sans-serif';
   let ry = reminderY + 58;
   for (const line of reminderLines) {
     ctx.fillText(line, cx, ry);
@@ -314,11 +311,11 @@ export async function downloadCardAsImage(
     year: 'numeric',
   });
 
-  ctx.fillStyle = isDark ? '#e4a27e' : '#a35940';
-  ctx.font = '500 30px "Mali", "IBM Plex Sans Thai", sans-serif';
+  ctx.fillStyle = isDark ? '#D98A68' : '#C67352';
+  ctx.font = '600 30px "Mali", "IBM Plex Sans Thai", sans-serif';
   ctx.fillText(card.signature, cx, height - 180);
 
-  ctx.fillStyle = isDark ? '#9c8f7f' : '#877768';
+  ctx.fillStyle = isDark ? '#C7B9A6' : '#8F7F72';
   ctx.font = '400 24px "IBM Plex Sans Thai", sans-serif';
   ctx.fillText(todayStr, cx, height - 132);
 

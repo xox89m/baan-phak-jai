@@ -8,7 +8,32 @@ export type NongMekEmotion =
   | 'cheering'
   | 'petting';
 
+export type CompanionAction =
+  | 'idle'
+  | 'walking'
+  | 'flying'
+  | 'barking'
+  | 'chirping'
+  | 'munching'
+  | 'sipping';
+
 export type ThemeMode = 'daylight' | 'twilight';
+
+export type AtmosphereId = 'warm' | 'minimal' | 'starry' | 'sea' | 'ocean' | 'nature';
+
+export type SurfaceStyle = 'glass' | 'paper' | 'minimal';
+
+export type ProseFontSize = 'normal' | 'large';
+
+export interface ThemeConfig {
+  atmosphere: AtmosphereId;
+  surface: SurfaceStyle;
+  customAccent: string | null;
+  glassBlur: number; // 8 to 28 px
+  glassOpacity: number; // 0.48 to 0.92
+  lightIntensity: number; // 0 to 100
+  fontSize: ProseFontSize;
+}
 
 export type AmbientPreset = 'off' | 'lofi' | 'musicbox' | 'rain' | 'nightwind' | 'lofi-rain';
 

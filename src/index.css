@@ -3,26 +3,49 @@
 
 @layer base {
   :root {
-    --font-display: 'Mali', 'IBM Plex Sans Thai', sans-serif;
-    --font-body: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
-    --paper-bg: #f6efe3;
-    --paper-sheet: #fffdf8;
-    --paper-border: #dfd2be;
-    --ink-primary: #352c26;
-    --ink-secondary: #6b5d52;
-  }
+    --font-display: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-prose: 'IBM Plex Sans Thai Looped', 'IBM Plex Sans Thai', sans-serif;
+    --font-ui: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  .dark {
-    --paper-bg: #1d1a17;
-    --paper-sheet: #28231e;
-    --paper-border: #3e362f;
-    --ink-primary: #f2e8d8;
-    --ink-secondary: #beb1a0;
+    --bg-canvas: #F1E8DB;
+    --bg-canvas-gradient: linear-gradient(145deg, #F6EFE3 0%, #EFE4D4 52%, #E8D9C5 100%);
+    --surface-primary: rgba(255, 252, 247, 0.74);
+    --surface-elevated: rgba(252, 247, 239, 0.82);
+    --surface-subtle: rgba(245, 236, 223, 0.62);
+    --surface-solid: rgb(255, 252, 247);
+    --user-bubble-bg: rgba(245, 226, 214, 0.82);
+    --step-tint-bg: rgba(226, 236, 223, 0.82);
+    --stage-floor-bg: rgba(242, 230, 212, 0.56);
+
+    --border-hairline: rgba(138, 111, 86, 0.22);
+    --border-strong: rgba(138, 111, 86, 0.38);
+    --rule-line: rgba(176, 152, 126, 0.26);
+
+    --ink-primary: #261F1B;
+    --ink-secondary: #584B41;
+    --ink-muted: #7E6E61;
+    --svg-ink: #4A3D34;
+
+    --accent: #B56345;
+    --accent-rgb: 181, 99, 69;
+    --accent-soft: rgba(181, 99, 69, 0.14);
+    --accent-border: rgba(181, 99, 69, 0.45);
+    --accent-fg: #FCFBF8;
+    --secondary-accent: #5C7A63;
+
+    --glass-blur: 18px;
+    --glass-specular-top: rgba(255, 255, 255, 0.88);
+    --glass-specular-left: rgba(255, 255, 255, 0.52);
+    --glass-outer-shadow: 0 20px 44px -22px rgba(24, 28, 34, 0.16), 0 3px 12px -4px rgba(24, 28, 34, 0.07);
+
+    --light-intensity: 0.72;
+    --prose-size: 15.75px;
+    --prose-size-desktop: 16px;
   }
 
   html {
-    font-family: var(--font-body);
-    background-color: var(--paper-bg);
+    font-family: var(--font-ui);
+    background-color: var(--bg-canvas);
     color: var(--ink-primary);
     scroll-behavior: smooth;
     overflow-x: hidden;
@@ -31,671 +54,467 @@
   body {
     overflow-x: hidden;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 }
 
-/* Tactile journal paper elevation & subtle ruled stationery lines */
-.paper-sheet {
-  box-shadow:
-    0 10px 28px -14px rgba(82, 60, 40, 0.16),
-    0 2px 6px -2px rgba(82, 60, 40, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+.font-prose {
+  font-family: var(--font-prose);
 }
 
-.dark .paper-sheet {
-  box-shadow:
-    0 14px 32px -12px rgba(0, 0, 0, 0.55),
-    0 2px 8px -2px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 244, 228, 0.05);
+.prose-reading {
+  font-family: var(--font-prose);
+  font-size: var(--prose-size);
+  line-height: 1.85;
 }
 
-.journal-ruled-paper {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0px,
-    transparent 30px,
-    rgba(196, 178, 152, 0.22) 30px,
-    rgba(196, 178, 152, 0.22) 31px
+@media (min-width: 640px) {
+  .prose-reading {
+    font-size: var(--prose-size-desktop);
+  }
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+/* ============================================================================
+   3-MODE ADAPTIVE SURFACE SYSTEM: LIQUID GLASS | WARM PAPER | EDITORIAL MINIMAL
+   ============================================================================ */
+
+.sanctuary-surface {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-hairline);
+  transition:
+    background-color 360ms ease,
+    border-color 360ms ease,
+    box-shadow 360ms ease;
+}
+
+.sanctuary-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-hairline);
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sanctuary-subtle {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  transition:
+    background-color 280ms ease,
+    border-color 280ms ease;
+}
+
+/* 1. LIQUID GLASS: Optical refraction, specular top/left rim, deep multi-layer shadows */
+:root[data-surface='glass'] .sanctuary-surface {
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(255, 255, 255, 0.0) 100%
   );
-  background-position: 0 10px;
+  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  box-shadow:
+    var(--glass-outer-shadow),
+    inset 0 1px 0 var(--glass-specular-top),
+    inset 1px 0 0 var(--glass-specular-left);
 }
 
-.dark .journal-ruled-paper {
+:root.dark[data-surface='glass'] .sanctuary-surface {
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.10) 0%,
+    rgba(255, 255, 255, 0.02) 45%,
+    rgba(0, 0, 0, 0.08) 100%
+  );
+}
+
+:root[data-surface='glass'] .sanctuary-elevated {
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(155%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(155%);
+  box-shadow:
+    0 8px 22px -14px rgba(15, 23, 32, 0.16),
+    inset 0 1px 0 var(--glass-specular-top);
+}
+
+:root[data-surface='glass'] .sanctuary-subtle {
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(140%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(140%);
+}
+
+/* 2. WARM PAPER: Tactile matte handmade stationery elevation & faint ruled letter lines */
+:root[data-surface='paper'] .sanctuary-surface {
+  box-shadow:
+    0 14px 32px -18px rgba(45, 34, 24, 0.16),
+    0 2px 6px -2px rgba(45, 34, 24, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+:root.dark[data-surface='paper'] .sanctuary-surface {
+  box-shadow:
+    0 18px 36px -14px rgba(0, 0, 0, 0.52),
+    0 2px 8px -2px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* 3. MINIMAL: Refined gallery precision, crisp hairlines, calm flat depth */
+:root[data-surface='minimal'] .sanctuary-surface {
+  box-shadow: 0 2px 10px -6px rgba(18, 22, 28, 0.08);
+}
+
+:root[data-surface='paper'] .journal-ruled-paper {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0px,
-    transparent 30px,
-    rgba(182, 160, 134, 0.1) 30px,
-    rgba(182, 160, 134, 0.1) 31px
+    transparent 29px,
+    var(--rule-line) 29px,
+    var(--rule-line) 30px
   );
   background-position: 0 10px;
 }
 
 /* ============================================================================
-   ORGANIC STORYBOOK ANIMATIONS (Compositor-only: transform & opacity)
+   AUTONOMOUS COMPANION & ATMOSPHERIC ANIMATIONS (Compositor-only)
    ============================================================================ */
 
-/* Living squash-and-stretch breathing */
 @keyframes living-breathe {
-  0%, 100% {
-    transform: translateY(0px) scale(1, 1);
-  }
-  45% {
-    transform: translateY(-4.5px) scale(0.985, 1.028);
-  }
-  70% {
-    transform: translateY(-2px) scale(1.012, 0.992);
-  }
+  0%, 100% { transform: translateY(0px) scale(1, 1); }
+  45% { transform: translateY(-4px) scale(0.985, 1.026); }
+  72% { transform: translateY(-1.5px) scale(1.01, 0.992); }
 }
 
-/* Gentle living body sway */
 @keyframes living-sway {
-  0%, 100% {
-    transform: rotate(-1.2deg);
-  }
-  50% {
-    transform: rotate(1.4deg);
-  }
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.3deg); }
 }
 
-/* Inquisitive listening / thinking tilt */
 @keyframes thinking-tilt {
-  0%, 100% {
-    transform: rotate(-5.5deg) translateY(0px);
-  }
-  50% {
-    transform: rotate(-2deg) translateY(-3px);
-  }
+  0%, 100% { transform: rotate(-5.5deg) translateY(0px); }
+  50% { transform: rotate(-2deg) translateY(-3px); }
 }
 
-/* Natural blinking every ~4.6s */
+/* Natural blinking every ~3.6 seconds */
 @keyframes eye-blink {
-  0%, 44%, 49%, 91%, 96%, 100% {
-    transform: scaleY(1);
-  }
-  46.5%, 93.5% {
-    transform: scaleY(0.08);
-  }
+  0%, 42%, 47%, 88%, 93%, 100% { transform: scaleY(1); }
+  44.5%, 90.5% { transform: scaleY(0.08); }
 }
 
-/* Subtle curious eye glance */
 @keyframes eye-glance {
-  0%, 35%, 65%, 100% {
-    transform: translate(0px, 0px);
-  }
-  45%, 55% {
-    transform: translate(1.6px, -0.5px);
-  }
-  80%, 88% {
-    transform: translate(-1.3px, 0.3px);
-  }
+  0%, 36%, 64%, 100% { transform: translate(0px, 0px); }
+  46%, 54% { transform: translate(1.6px, -0.5px); }
+  78%, 86% { transform: translate(-1.3px, 0.3px); }
 }
 
-/* Juicy spring head-pat squish */
 @keyframes pet-juicy {
-  0%, 100% {
-    transform: scale(1, 1) translateY(0px);
-  }
-  32% {
-    transform: scale(1.08, 0.91) translateY(6px);
-  }
-  60% {
-    transform: scale(0.98, 1.03) translateY(-2px);
-  }
-  80% {
-    transform: scale(1.03, 0.97) translateY(2px);
-  }
+  0%, 100% { transform: scale(1, 1) translateY(0px); }
+  32% { transform: scale(1.07, 0.92) translateY(5px); }
+  62% { transform: scale(0.98, 1.03) translateY(-2px); }
+  82% { transform: scale(1.02, 0.98) translateY(1px); }
 }
 
-/* Curved gentle stroking hand */
 @keyframes pat-stroke {
-  0%, 100% {
-    transform: translate(4px, -6px) rotate(-8deg);
-  }
-  38% {
-    transform: translate(-7px, 7px) rotate(5deg);
-  }
-  68% {
-    transform: translate(2px, 4px) rotate(-1deg);
-  }
+  0%, 100% { transform: translate(4px, -6px) rotate(-8deg); }
+  38% { transform: translate(-7px, 7px) rotate(5deg); }
+  68% { transform: translate(2px, 4px) rotate(-1deg); }
 }
 
-/* Cloud scarf breeze flutter */
+/* Walking / scampering / hopping cycles */
+@keyframes walk-bob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-4.5px) rotate(1.8deg); }
+}
+
+@keyframes paw-step-a {
+  0%, 100% { transform: translate(0px, 0px); }
+  50% { transform: translate(4px, -4.5px); }
+}
+
+@keyframes paw-step-b {
+  0%, 100% { transform: translate(4px, -4.5px); }
+  50% { transform: translate(0px, 0px); }
+}
+
+@keyframes hamster-scurry {
+  0%, 100% { transform: translateY(0px) rotate(-2.2deg) scale(1.02, 0.98); }
+  50% { transform: translateY(-3.5px) rotate(2.2deg) scale(0.98, 1.03); }
+}
+
+@keyframes rapid-munch {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(1.11, 0.93); }
+  65% { transform: scale(0.96, 1.05); }
+}
+
+@keyframes bark-pulse {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-6px) rotate(-6deg) scale(1.04, 0.97); }
+  55% { transform: translateY(1px) rotate(2deg); }
+  78% { transform: translateY(-4px) rotate(-4deg); }
+}
+
+@keyframes sound-wave-pop {
+  0% { opacity: 0; transform: scale(0.6) translateX(-4px); }
+  35% { opacity: 1; transform: scale(1.04) translateX(2px); }
+  100% { opacity: 0; transform: scale(1.22) translateX(10px); }
+}
+
+@keyframes note-float {
+  0% { opacity: 0; transform: translate(0px, 8px) scale(0.75) rotate(-8deg); }
+  30% { opacity: 0.95; }
+  100% { opacity: 0; transform: translate(12px, -28px) scale(1.08) rotate(12deg); }
+}
+
+@keyframes cloud-sip {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  45% { transform: translateY(-5px) rotate(-4deg); }
+}
+
 @keyframes scarf-flutter {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-6.5deg);
-  }
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-7.5deg); }
 }
 
-/* Bird gentle curious head bob & tuft bounce */
 @keyframes bird-bob {
-  0%, 100% {
-    transform: translateY(0px) rotate(-1.5deg);
-  }
-  45% {
-    transform: translateY(-4px) rotate(2.5deg);
-  }
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  45% { transform: translateY(-4px) rotate(2.5deg); }
 }
 
 @keyframes bird-hop {
-  0%, 100% {
-    transform: translateY(0px) scale(1, 1);
-  }
-  35% {
-    transform: translateY(4px) scale(1.06, 0.92);
-  }
-  65% {
-    transform: translateY(-9px) scale(0.96, 1.05);
-  }
+  0%, 100% { transform: translateY(0px) scale(1, 1); }
+  35% { transform: translateY(3px) scale(1.06, 0.93); }
+  65% { transform: translateY(-10px) scale(0.96, 1.05); }
 }
 
 @keyframes tuft-bounce {
-  0%, 100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(7deg);
-  }
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(8deg); }
 }
 
 @keyframes wing-idle-left {
-  0%, 72%, 100% {
-    transform: rotate(0deg);
-  }
-  82% {
-    transform: rotate(-14deg);
-  }
-  90% {
-    transform: rotate(-4deg);
-  }
+  0%, 72%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(-14deg); }
+  90% { transform: rotate(-4deg); }
 }
 
 @keyframes wing-idle-right {
-  0%, 72%, 100% {
-    transform: rotate(0deg);
-  }
-  82% {
-    transform: rotate(14deg);
-  }
-  90% {
-    transform: rotate(4deg);
-  }
+  0%, 72%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(14deg); }
+  90% { transform: rotate(4deg); }
 }
 
 @keyframes wing-flap-left {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-30deg) translateY(-4px);
-  }
+  0%, 100% { transform: rotate(6deg); }
+  50% { transform: rotate(-38deg) translateY(-5px); }
 }
 
 @keyframes wing-flap-right {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(30deg) translateY(-4px);
-  }
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(38deg) translateY(-5px); }
 }
 
-/* Hamster nose sniff, alternating ears, cheek munch */
 @keyframes nose-sniff {
-  0%, 60%, 100% {
-    transform: translateY(0px) scale(1);
-  }
-  68% {
-    transform: translateY(-1.8px) scale(1.06);
-  }
-  76% {
-    transform: translateY(0.5px) scale(0.97);
-  }
-  84% {
-    transform: translateY(-1.5px) scale(1.05);
-  }
+  0%, 60%, 100% { transform: translateY(0px) scale(1); }
+  68% { transform: translateY(-1.8px) scale(1.06); }
+  76% { transform: translateY(0.5px) scale(0.97); }
+  84% { transform: translateY(-1.5px) scale(1.05); }
 }
 
 @keyframes cheek-munch {
-  0%, 100% {
-    transform: scale(1, 1);
-  }
-  45% {
-    transform: scale(1.06, 0.96);
-  }
-  75% {
-    transform: scale(0.97, 1.03);
-  }
+  0%, 100% { transform: scale(1, 1); }
+  45% { transform: scale(1.06, 0.96); }
+  75% { transform: scale(0.97, 1.03); }
 }
 
 @keyframes ear-twitch-left {
-  0%, 68%, 100% {
-    transform: rotate(0deg);
-  }
-  76% {
-    transform: rotate(-12deg);
-  }
-  86% {
-    transform: rotate(4deg);
-  }
+  0%, 68%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-12deg); }
+  86% { transform: rotate(4deg); }
 }
 
 @keyframes ear-twitch-right {
-  0%, 34%, 100% {
-    transform: rotate(0deg);
-  }
-  42% {
-    transform: rotate(12deg);
-  }
-  52% {
-    transform: rotate(-4deg);
-  }
+  0%, 34%, 100% { transform: rotate(0deg); }
+  42% { transform: rotate(12deg); }
+  52% { transform: rotate(-4deg); }
 }
 
 @keyframes ear-wiggle-happy {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  30% {
-    transform: rotate(-14deg);
-  }
-  65% {
-    transform: rotate(12deg);
-  }
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-14deg); }
+  65% { transform: rotate(12deg); }
 }
 
-/* Dog floppy ears, continuous tail wag, happy panting tongue */
 @keyframes floppy-ear-left {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(5.5deg);
-  }
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(6deg); }
 }
 
 @keyframes floppy-ear-right {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-5.5deg);
-  }
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-6deg); }
 }
 
 @keyframes tail-wag-soft {
-  0%, 100% {
-    transform: rotate(-10deg);
-  }
-  50% {
-    transform: rotate(16deg);
-  }
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(16deg); }
 }
 
 @keyframes tail-wag-fast {
-  0%, 100% {
-    transform: rotate(-26deg);
-  }
-  50% {
-    transform: rotate(30deg);
-  }
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(32deg); }
 }
 
 @keyframes tongue-pant {
-  0%, 100% {
-    transform: scaleY(0.92);
-  }
-  50% {
-    transform: scaleY(1.14);
-  }
+  0%, 100% { transform: scaleY(0.92); }
+  50% { transform: scaleY(1.16); }
 }
 
-/* Background & atmospheric helpers */
+/* Stage tap ripple */
+@keyframes stage-ripple {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0.72; }
+  100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+}
+
+/* Atmospheric backdrop light & shadow choreography */
+@keyframes orb-drift-a {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  35% { transform: translate3d(38px, 24px, 0) scale(1.08); }
+  70% { transform: translate3d(-26px, 42px, 0) scale(0.95); }
+}
+
+@keyframes orb-drift-b {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+  40% { transform: translate3d(-44px, -26px, 0) scale(1.1); }
+  75% { transform: translate3d(28px, -18px, 0) scale(0.94); }
+}
+
+@keyframes ray-sway {
+  0%, 100% { transform: rotate(-16deg) translateX(0px); opacity: 0.55; }
+  50% { transform: rotate(-12deg) translateX(28px); opacity: 0.85; }
+}
+
+@keyframes underwater-ray {
+  0%, 100% { transform: skewX(-14deg) translateX(-18px); opacity: 0.35; }
+  50% { transform: skewX(-8deg) translateX(24px); opacity: 0.72; }
+}
+
+@keyframes caustic-wave {
+  0%, 100% { transform: translate3d(0px, 0px, 0) scale(1, 1); opacity: 0.45; }
+  50% { transform: translate3d(26px, -12px, 0) scale(1.06, 0.96); opacity: 0.72; }
+}
+
+@keyframes komorebi-sway {
+  0%, 100% { transform: translate3d(0px, 0px, 0) rotate(0deg); }
+  50% { transform: translate3d(18px, 10px, 0) rotate(2.4deg); }
+}
+
+@keyframes shooting-star {
+  0%, 84%, 100% { transform: translate3d(0, 0, 0) rotate(-28deg) scaleX(0); opacity: 0; }
+  88% { opacity: 0.9; transform: translate3d(-90px, 48px, 0) rotate(-28deg) scaleX(1); }
+  94% { opacity: 0; transform: translate3d(-240px, 128px, 0) rotate(-28deg) scaleX(0.4); }
+}
+
+@keyframes bubble-rise {
+  0% { transform: translateY(20px) translateX(0px) scale(0.8); opacity: 0; }
+  20% { opacity: 0.55; }
+  80% { opacity: 0.4; }
+  100% { transform: translateY(-140px) translateX(14px) scale(1.1); opacity: 0; }
+}
+
 @keyframes float-slow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes drift-cloud {
-  0% {
-    transform: translateX(-10%);
-  }
-  50% {
-    transform: translateX(10%);
-  }
-  100% {
-    transform: translateX(-10%);
-  }
-}
-
-@keyframes firefly-float {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(0.85);
-    opacity: 0.22;
-  }
-  38% {
-    transform: translate(14px, -22px) scale(1.12);
-    opacity: 0.78;
-  }
-  72% {
-    transform: translate(-10px, -36px) scale(0.95);
-    opacity: 0.45;
-  }
-}
-
-@keyframes sunmote-float {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(0.9);
-    opacity: 0.2;
-  }
-  50% {
-    transform: translate(12px, -24px) scale(1.08);
-    opacity: 0.48;
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
 }
 
 @keyframes heart-rise {
-  0% {
-    transform: translateY(8px) scale(0.72) rotate(-6deg);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.95;
-  }
-  80% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(-38px) scale(1.1) rotate(8deg);
-    opacity: 0;
-  }
+  0% { transform: translateY(8px) scale(0.72) rotate(-6deg); opacity: 0; }
+  20% { opacity: 0.95; }
+  80% { opacity: 0.85; }
+  100% { transform: translateY(-38px) scale(1.1) rotate(8deg); opacity: 0; }
 }
 
 @keyframes steam-rise {
-  0% {
-    transform: translateY(4px) scale(0.9);
-    opacity: 0;
-  }
-  40% {
-    opacity: 0.65;
-  }
-  100% {
-    transform: translateY(-16px) scale(1.12);
-    opacity: 0;
-  }
-}
-
-@keyframes wave-hand {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-18deg);
-  }
-  65% {
-    transform: rotate(12deg);
-  }
+  0% { transform: translateY(4px) scale(0.9); opacity: 0; }
+  40% { opacity: 0.72; }
+  100% { transform: translateY(-18px) scale(1.15); opacity: 0; }
 }
 
 @keyframes twinkle {
-  0%, 100% {
-    opacity: 0.25;
-    transform: scale(0.82);
-  }
-  50% {
-    opacity: 0.92;
-    transform: scale(1.12);
-  }
+  0%, 100% { opacity: 0.22; transform: scale(0.82); }
+  50% { opacity: 0.95; transform: scale(1.15); }
+}
+
+@keyframes firefly-float {
+  0%, 100% { transform: translate(0px, 0px) scale(0.85); opacity: 0.22; }
+  40% { transform: translate(14px, -22px) scale(1.14); opacity: 0.82; }
+  75% { transform: translate(-10px, -36px) scale(0.95); opacity: 0.45; }
 }
 
 @keyframes fade-up-soft {
-  0% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0px);
-  }
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0px); }
 }
 
-.animate-living-breathe {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: living-breathe 4.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
+/* Animation utility bindings */
+.animate-living-breathe { transform-box: fill-box; transform-origin: center bottom; animation: living-breathe 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.animate-living-sway { transform-box: fill-box; transform-origin: center bottom; animation: living-sway 5.4s ease-in-out infinite; }
+.animate-thinking-tilt { transform-box: fill-box; transform-origin: center 65%; animation: thinking-tilt 2.6s ease-in-out infinite; }
+.animate-eye-blink { transform-box: fill-box; transform-origin: center center; animation: eye-blink 3.6s ease-in-out infinite; }
+.animate-eye-glance { animation: eye-glance 7.2s ease-in-out infinite; }
+.animate-pet-juicy { transform-box: fill-box; transform-origin: center bottom; animation: pet-juicy 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.animate-pat-stroke { transform-box: fill-box; transform-origin: right center; animation: pat-stroke 0.72s ease-in-out infinite; }
 
-.animate-living-sway {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: living-sway 5.6s ease-in-out infinite;
-}
+.animate-walk-bob { transform-box: fill-box; transform-origin: center bottom; animation: walk-bob 0.44s ease-in-out infinite; }
+.animate-paw-step-a { transform-box: fill-box; transform-origin: center; animation: paw-step-a 0.44s ease-in-out infinite; }
+.animate-paw-step-b { transform-box: fill-box; transform-origin: center; animation: paw-step-b 0.44s ease-in-out infinite; }
+.animate-hamster-scurry { transform-box: fill-box; transform-origin: center bottom; animation: hamster-scurry 0.3s ease-in-out infinite; }
+.animate-rapid-munch { transform-box: fill-box; transform-origin: center; animation: rapid-munch 0.28s ease-in-out infinite; }
+.animate-bark-pulse { transform-box: fill-box; transform-origin: center bottom; animation: bark-pulse 0.62s ease-in-out infinite; }
+.animate-sound-wave { transform-box: fill-box; transform-origin: left center; animation: sound-wave-pop 0.7s ease-out infinite; }
+.animate-note-float { transform-box: fill-box; transform-origin: center; animation: note-float 1.4s ease-out infinite; }
+.animate-cloud-sip { transform-box: fill-box; transform-origin: center bottom; animation: cloud-sip 1.9s ease-in-out infinite; }
 
-.animate-thinking-tilt {
-  transform-box: fill-box;
-  transform-origin: center 65%;
-  animation: thinking-tilt 2.6s ease-in-out infinite;
-}
+.animate-scarf-flutter { transform-box: fill-box; transform-origin: top center; animation: scarf-flutter 3.1s ease-in-out infinite; }
+.animate-bird-bob { transform-box: fill-box; transform-origin: center bottom; animation: bird-bob 3.4s ease-in-out infinite; }
+.animate-bird-hop { transform-box: fill-box; transform-origin: center bottom; animation: bird-hop 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.animate-tuft-bounce { transform-box: fill-box; transform-origin: bottom center; animation: tuft-bounce 2.2s ease-in-out infinite; }
+.animate-wing-idle-left { transform-box: fill-box; transform-origin: right center; animation: wing-idle-left 4.2s ease-in-out infinite; }
+.animate-wing-idle-right { transform-box: fill-box; transform-origin: left center; animation: wing-idle-right 4.2s ease-in-out infinite; }
+.animate-wing-left { transform-box: fill-box; transform-origin: right center; animation: wing-flap-left 0.24s ease-in-out infinite; }
+.animate-wing-right { transform-box: fill-box; transform-origin: left center; animation: wing-flap-right 0.24s ease-in-out infinite; }
+.animate-nose-sniff { transform-box: fill-box; transform-origin: center; animation: nose-sniff 3.2s ease-in-out infinite; }
+.animate-cheek-munch { transform-box: fill-box; transform-origin: center; animation: cheek-munch 2.2s ease-in-out infinite; }
+.animate-ear-twitch-left { transform-box: fill-box; transform-origin: bottom center; animation: ear-twitch-left 4.2s ease-in-out infinite; }
+.animate-ear-twitch-right { transform-box: fill-box; transform-origin: bottom center; animation: ear-twitch-right 4.7s ease-in-out infinite; }
+.animate-ear-wiggle-happy { transform-box: fill-box; transform-origin: bottom center; animation: ear-wiggle-happy 0.36s ease-in-out infinite; }
+.animate-floppy-ear-left { transform-box: fill-box; transform-origin: top right; animation: floppy-ear-left 3.2s ease-in-out infinite; }
+.animate-floppy-ear-right { transform-box: fill-box; transform-origin: top left; animation: floppy-ear-right 3.2s ease-in-out infinite; }
+.animate-tail-wag-soft { transform-box: fill-box; transform-origin: left bottom; animation: tail-wag-soft 1.3s ease-in-out infinite; }
+.animate-tail-wag-fast { transform-box: fill-box; transform-origin: left bottom; animation: tail-wag-fast 0.22s ease-in-out infinite; }
+.animate-tongue-pant { transform-box: fill-box; transform-origin: top center; animation: tongue-pant 0.45s ease-in-out infinite; }
 
-.animate-eye-blink {
-  transform-box: fill-box;
-  transform-origin: center center;
-  animation: eye-blink 4.8s ease-in-out infinite;
-}
+.animate-stage-ripple { animation: stage-ripple 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-orb-a { animation: orb-drift-a 22s ease-in-out infinite; }
+.animate-orb-b { animation: orb-drift-b 26s ease-in-out infinite; }
+.animate-ray-sway { animation: ray-sway 14s ease-in-out infinite; }
+.animate-underwater-ray { animation: underwater-ray 12s ease-in-out infinite; }
+.animate-caustic-wave { animation: caustic-wave 9s ease-in-out infinite; }
+.animate-komorebi { animation: komorebi-sway 11s ease-in-out infinite; }
+.animate-shooting-star { animation: shooting-star 11s ease-in-out infinite; }
+.animate-bubble-rise { animation: bubble-rise 11s ease-in-out infinite; }
+.animate-float-slow { animation: float-slow 5.8s ease-in-out infinite; }
+.animate-heart-rise { animation: heart-rise 2.2s ease-in-out infinite; }
+.animate-steam-1 { animation: steam-rise 2.4s ease-in-out infinite; }
+.animate-steam-2 { animation: steam-rise 2.4s ease-in-out 0.9s infinite; }
+.animate-twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+.animate-firefly { animation: firefly-float 8.2s ease-in-out infinite; }
+.animate-fade-up { animation: fade-up-soft 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-.animate-eye-glance {
-  animation: eye-glance 7.2s ease-in-out infinite;
-}
-
-.animate-pet-juicy {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: pet-juicy 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-}
-
-.animate-pat-stroke {
-  transform-box: fill-box;
-  transform-origin: right center;
-  animation: pat-stroke 0.72s ease-in-out infinite;
-}
-
-.animate-scarf-flutter {
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: scarf-flutter 3.4s ease-in-out infinite;
-}
-
-.animate-bird-bob {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: bird-bob 3.6s ease-in-out infinite;
-}
-
-.animate-bird-hop {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: bird-hop 0.68s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-}
-
-.animate-tuft-bounce {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: tuft-bounce 2.2s ease-in-out infinite;
-}
-
-.animate-wing-idle-left {
-  transform-box: fill-box;
-  transform-origin: right center;
-  animation: wing-idle-left 4.2s ease-in-out infinite;
-}
-
-.animate-wing-idle-right {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: wing-idle-right 4.2s ease-in-out infinite;
-}
-
-.animate-wing-left {
-  transform-box: fill-box;
-  transform-origin: right center;
-  animation: wing-flap-left 0.32s ease-in-out infinite;
-}
-
-.animate-wing-right {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: wing-flap-right 0.32s ease-in-out infinite;
-}
-
-.animate-nose-sniff {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: nose-sniff 3.2s ease-in-out infinite;
-}
-
-.animate-cheek-munch {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: cheek-munch 2.4s ease-in-out infinite;
-}
-
-.animate-ear-twitch-left {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: ear-twitch-left 4.6s ease-in-out infinite;
-}
-
-.animate-ear-twitch-right {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: ear-twitch-right 5.1s ease-in-out infinite;
-}
-
-.animate-ear-wiggle-happy {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: ear-wiggle-happy 0.4s ease-in-out infinite;
-}
-
-.animate-floppy-ear-left {
-  transform-box: fill-box;
-  transform-origin: top right;
-  animation: floppy-ear-left 3.6s ease-in-out infinite;
-}
-
-.animate-floppy-ear-right {
-  transform-box: fill-box;
-  transform-origin: top left;
-  animation: floppy-ear-right 3.6s ease-in-out infinite;
-}
-
-.animate-tail-wag-soft {
-  transform-box: fill-box;
-  transform-origin: left bottom;
-  animation: tail-wag-soft 1.4s ease-in-out infinite;
-}
-
-.animate-tail-wag-fast {
-  transform-box: fill-box;
-  transform-origin: left bottom;
-  animation: tail-wag-fast 0.22s ease-in-out infinite;
-}
-
-.animate-tongue-pant {
-  transform-box: fill-box;
-  transform-origin: top center;
-  animation: tongue-pant 0.48s ease-in-out infinite;
-}
-
-.animate-float-slow {
-  animation: float-slow 6.5s ease-in-out infinite;
-}
-
-.animate-drift-cloud {
-  animation: drift-cloud 38s ease-in-out infinite;
-}
-
-.animate-drift-cloud-reverse {
-  animation: drift-cloud 46s ease-in-out infinite reverse;
-}
-
-.animate-firefly {
-  animation: firefly-float 7.8s ease-in-out infinite;
-}
-
-.animate-sunmote {
-  animation: sunmote-float 9.5s ease-in-out infinite;
-}
-
-.animate-heart-rise {
-  animation: heart-rise 2.3s ease-in-out infinite;
-}
-
-.animate-steam-rise {
-  animation: steam-rise 2.6s ease-in-out infinite;
-}
-
-.animate-wave-hand {
-  transform-box: fill-box;
-  transform-origin: bottom right;
-  animation: wave-hand 2.1s ease-in-out infinite;
-}
-
-.animate-twinkle {
-  animation: twinkle 3.2s ease-in-out infinite;
-}
-
-.animate-fade-up {
-  animation: fade-up-soft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-living-breathe,
-  .animate-living-sway,
-  .animate-thinking-tilt,
-  .animate-eye-blink,
-  .animate-eye-glance,
-  .animate-pet-juicy,
-  .animate-pat-stroke,
-  .animate-scarf-flutter,
-  .animate-bird-bob,
-  .animate-bird-hop,
-  .animate-tuft-bounce,
-  .animate-wing-idle-left,
-  .animate-wing-idle-right,
-  .animate-wing-left,
-  .animate-wing-right,
-  .animate-nose-sniff,
-  .animate-cheek-munch,
-  .animate-ear-twitch-left,
-  .animate-ear-twitch-right,
-  .animate-ear-wiggle-happy,
-  .animate-floppy-ear-left,
-  .animate-floppy-ear-right,
-  .animate-tail-wag-soft,
-  .animate-tail-wag-fast,
-  .animate-tongue-pant,
-  .animate-float-slow,
-  .animate-drift-cloud,
-  .animate-drift-cloud-reverse,
-  .animate-firefly,
-  .animate-sunmote,
-  .animate-heart-rise,
-  .animate-steam-rise,
-  .animate-wave-hand,
-  .animate-twinkle,
-  .animate-fade-up {
-    animation: none !important;
-  }
-}
