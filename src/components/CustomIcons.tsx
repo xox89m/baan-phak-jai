@@ -130,6 +130,33 @@ export function QuillPenIcon({ className = 'h-6 w-6', ...props }: IconProps) {
   );
 }
 
+export function CasualChatIcon({ className = 'h-6 w-6', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M5 10.5C5 7.7 7.4 5.5 10.4 5.5H16.6C19.6 5.5 22 7.7 22 10.5C22 13.3 19.6 15.5 16.6 15.5H11.5L7.6 18.4V15.1C6 14.2 5 12.5 5 10.5Z"
+        fill="#DFE9DA"
+        fillOpacity="0.92"
+        stroke={INK}
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M15.8 15.5H19.4C21.6 15.5 23.4 17 23.4 19C23.4 20.5 22.4 21.7 21 22.2V24.2L18.2 22.3H15.2C13.2 22.3 11.6 21 11.4 19.2"
+        fill="#F7E9C4"
+        fillOpacity="0.88"
+        stroke={INK}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="10.8" cy="10.5" r="1.1" fill={INK} />
+      <circle cx="13.8" cy="10.5" r="1.1" fill={INK} />
+      <circle cx="16.8" cy="10.5" r="1.1" fill={INK} />
+    </svg>
+  );
+}
+
 export function TopicIcon({ topicId, className = 'h-6 w-6' }: { topicId: TopicId; className?: string }) {
   switch (topicId) {
     case 'burnout':
@@ -142,6 +169,8 @@ export function TopicIcon({ topicId, className = 'h-6 w-6' }: { topicId: TopicId
       return <SwirlMindIcon className={className} />;
     case 'unexplained':
       return <SoftCloudIcon className={className} />;
+    case 'casual':
+      return <CasualChatIcon className={className} />;
     case 'custom':
       return <QuillPenIcon className={className} />;
   }
@@ -612,6 +641,74 @@ export function SpinnerRingIcon({ className = 'h-4 w-4', ...props }: IconProps) 
     <svg viewBox="0 0 24 24" fill="none" className={`${base} animate-spin ${className}`} aria-hidden="true" {...props}>
       <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2.4" />
       <path d="M20.5 12A8.5 8.5 0 0 0 12 3.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function UserProfileIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <circle cx="12" cy="8.5" r="3.7" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.85" />
+      <path
+        d="M5.2 19.2C6.4 16 9 14.5 12 14.5C15 14.5 17.6 16 18.8 19.2"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function FemaleStyleIcon({ className = 'h-7 w-7', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <circle cx="16" cy="16" r="13.5" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M10.2 17.2C10.2 11.8 12.6 8.8 16 8.8C19.4 8.8 21.8 11.8 21.8 17.2C21.8 19.2 21.2 21 20.4 22.2"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path
+        d="M11.6 22.2C10.8 21 10.2 19.2 10.2 17.2"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="15.2" r="4.2" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M10.8 24.4C12 22.1 13.8 21 16 21C18.2 21 20 22.1 21.2 24.4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function MaleStyleIcon({ className = 'h-7 w-7', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <circle cx="16" cy="16" r="13.5" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M11.6 13.5C12.1 10.6 13.9 9.2 16.4 9.2C18.8 9.2 20.3 10.6 20.6 13.2"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="14.8" r="4.2" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M10.2 24.4C11.5 21.8 13.6 20.6 16 20.6C18.4 20.6 20.5 21.8 21.8 24.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function NeutralStyleIcon({ className = 'h-7 w-7', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <circle cx="16" cy="16" r="13.5" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M16 8.5L17.9 13.1L22.8 13.6L19.1 16.8L20.2 21.6L16 19.1L11.8 21.6L12.9 16.8L9.2 13.6L14.1 13.1L16 8.5Z"
+        fill="currentColor"
+        fillOpacity="0.18"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

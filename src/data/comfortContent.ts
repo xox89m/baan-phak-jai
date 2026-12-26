@@ -5,6 +5,7 @@ import type {
   NongMekEmotion,
   TopicId,
   TopicOption,
+  UserProfile,
   YoutubePreset,
 } from '../types';
 
@@ -99,8 +100,38 @@ export function getCharacterProfile(id: CharacterId): CharacterProfile {
   return CHARACTER_PROFILES.find((c) => c.id === id) ?? CHARACTER_PROFILES[0];
 }
 
-export function personalizeName(text: string, characterName: string): string {
-  return text.replaceAll('{name}', characterName);
+export function personalizeName(
+  text: string,
+  characterName: string,
+  profile?: UserProfile
+): string {
+  let result = text.replaceAll('{name}', characterName);
+  if (!profile) return result;
+
+  const trimmedNick = profile.nickname.trim();
+  if (profile.gender === 'male') {
+    const targetPronoun = trimmedNick || 'นาย';
+    result = result.replaceAll('เธอ', targetPronoun);
+  } else if (trimmedNick) {
+    // Replace the first occurrence of "เธอ" with the user's nickname for a warm personal touch
+    result = result.replace('เธอ', trimmedNick);
+  }
+  return result;
+}
+
+export function getUserCallName(profile?: UserProfile): string {
+  if (!profile) return 'เธอ';
+  const nick = profile.nickname.trim();
+  if (nick) return nick;
+  return profile.gender === 'male' ? 'นาย' : 'เธอ';
+}
+
+export function formatProfileButtonLabel(profile: UserProfile): string {
+  const nick = profile.nickname.trim();
+  if (nick) return `โปรไฟล์: ${nick}`;
+  if (profile.gender === 'male') return 'โปรไฟล์: ชาย';
+  if (profile.gender === 'female') return 'โปรไฟล์: หญิง';
+  return 'โปรไฟล์: กลางๆ';
 }
 
 export const TOPIC_OPTIONS: TopicOption[] = [
@@ -182,7 +213,7 @@ export const TOPIC_OPTIONS: TopicOption[] = [
   {
     id: 'custom',
     title: 'อยากพิมพ์เล่าเอง',
-    subtitle: 'มีเรื่องเฉพาะในใจที่อยากระบายให้ฟังตรงๆ',
+    subtitle: 'มีเรื่องเฉพาะในใจที่อยากระบายหรืออยากคุยตรงๆ',
     followUpQuestion:
       '{name}นั่งลงตรงนี้แล้ว พร้อมฟังทุกคำที่เธออยากเล่าเลยนะ จะพิมพ์ยาวหรือสั้น จะวกวนแค่ไหนก็ได้หมดเลย',
     subFeelings: [
@@ -191,6 +222,21 @@ export const TOPIC_OPTIONS: TopicOption[] = [
       'อยากระบายเรื่องที่อัดอั้นมานาน',
     ],
     placeholder: 'พิมพ์เรื่องที่อยู่ในใจเธอตอนนี้ได้เลยนะ {name}ตั้งใจฟังอยู่ตรงนี้...',
+  },
+  {
+    id: 'casual',
+    title: 'ชวนคุยเล่นเฉยๆ',
+    subtitle: 'ไม่ได้เศร้า แค่อยากหาเพื่อนคุยเรื่อยเปื่อย แก้เบื่อ หรือชวนคิดอะไรเพลินๆ',
+    followUpQuestion:
+      'มาเลย! วันนี้ว่างๆ หรือมีเรื่องอะไรสนุกๆ อยากเม้าท์ให้{name}ฟังไหม ชวนคุยได้ทุกเรื่องเลยนะ',
+    subFeelings: [
+      'เบื่อๆ ไม่รู้จะทำอะไรดี',
+      'คิดไม่ออกว่ามื้อนี้กินอะไรดี',
+      'อยากเล่าเรื่องที่เจอมาวันนี้',
+      'แค่อยากมีเพื่อนคุยแก้เหงาเพลินๆ',
+      'ชวนคุยเรื่องหนัง เพลง หรือเกม',
+    ],
+    placeholder: 'พิมพ์ชวนคุยได้เลย เช่น เบื่อจัง กินไรดี หรือวันนี้ไปเจออะไรมา...',
   },
 ];
 
@@ -281,6 +327,20 @@ const BUILTIN_COMFORT_BY_TOPIC: Record<TopicId, FallbackComfortResponse[]> = {
       emotion: 'empathy',
     },
   ],
+  casual: [
+    {
+      reply:
+        'มาเลยๆ! {name}ว่างรอคุยกับเธออยู่พอดีเลย วันนี้เป็นยังไงบ้าง มีอะไรน่าสนุก หรือกำลังนั่งเบื่อๆ หาอะไรทำอยู่เหรอ\n\nเล่ามาได้เลย จะชวนคิดเมนูอาหาร คุยเรื่องหนังที่เพิ่งดู หรือเม้าท์เรื่องเรื่อยเปื่อยก็พร้อมลุย!',
+      gentleStep: '',
+      emotion: 'cheering',
+    },
+    {
+      reply:
+        'เฮ้ ดีใจจังที่แวะมาชวนคุยเล่นกันนะ! บางทีไม่ได้มีเรื่องเครียดอะไร แค่อยากหาเพื่อนคุยเพลินๆ ก็สนุกดีเหมือนกัน\n\nตอนนี้เธอกำลังทำอะไรอยู่เหรอ หรืออยากให้{name}ช่วยคิดอะไรสนุกๆ ให้ไหม',
+      gentleStep: '',
+      emotion: 'listening',
+    },
+  ],
   custom: [
     {
       reply:
@@ -298,6 +358,27 @@ const BUILTIN_COMFORT_BY_TOPIC: Record<TopicId, FallbackComfortResponse[]> = {
     },
   ],
 };
+
+const BUILTIN_CASUAL_FOLLOWUP_REPLIES: FallbackComfortResponse[] = [
+  {
+    reply:
+      'เอาจริงดิ ฟังดูน่าสนใจอยู่นะ! ถ้าเป็นอาหารมื้อนี้{name}เชียร์แนวของร้อนๆ กินง่ายๆ อย่างกะเพราไข่ดาวกรอบๆ หรือราเมงซุปอุ่นๆ เลย แล้วตอนนี้เธออยากกินแนวแซ่บๆ หรือแนวสบายท้องมากกว่ากัน',
+    gentleStep: '',
+    emotion: 'cheering',
+  },
+  {
+    reply:
+      'ฮ่าๆ เข้าใจฟีลนั้นเลย บางวันมันก็เบื่อๆ เหมือนอยากทำอะไรสักอย่างแต่คิดไม่ออกว่าจะเริ่มตรงไหนดี ลองเปิดเพลงคลอๆ ในมุมเพลงผ่อนคลายแล้วหาอะไรอร่อยๆ กินไหม หรืออยากให้{name}ชวนคุยเรื่องหนังเรื่องซีรีส์ดีล่ะ',
+    gentleStep: '',
+    emotion: 'listening',
+  },
+  {
+    reply:
+      'เล่าต่อได้อีกนะ {name}กำลังฟังเพลินเลย! แล้วหลังจากนั้นเป็นยังไงต่ออะ มีเรื่องไหนที่ทำให้เธอขำหรือประทับใจบ้างไหมวันนี้',
+    gentleStep: '',
+    emotion: 'cheering',
+  },
+];
 
 const BUILTIN_FOLLOWUP_REPLIES: FallbackComfortResponse[] = [
   {
@@ -386,6 +467,15 @@ const BUILTIN_CARDS: Record<TopicId, EncouragementCard[]> = {
       topicId: 'unexplained',
     },
   ],
+  casual: [
+    {
+      title: 'วันสบายๆ ที่ไม่ต้องรีบอะไรเลย',
+      quote: 'ขอให้วันนี้ของเธอมีเรื่องเล็กๆ ให้ยิ้มได้ มีของอร่อยให้กิน และมีเวลาพักผ่อนแบบที่ไม่ต้องคิดเรื่องหนักใจเลยนะ',
+      gentleReminder: 'แวะมาชวนคุยเล่นเมื่อไหร่ก็ได้เสมอเลย',
+      signature: 'เพื่อนคุยประจำบ้านพักใจ — {name}',
+      topicId: 'casual',
+    },
+  ],
   custom: [
     {
       title: 'แด่เธอที่ผ่านวันนี้มาได้',
@@ -402,6 +492,13 @@ export const QUICK_CHAT_REPLIES: string[] = [
   'รู้สึกเบาใจขึ้นมานิดนึงแล้ว',
   'ตอนนี้แค่อยากอยู่เงียบๆ มีเพื่อนอยู่ด้วย',
   'ขอกำลังใจอีกหน่อยได้ไหม',
+];
+
+export const CASUAL_QUICK_REPLIES: string[] = [
+  'วันนี้กินอะไรดีนะ',
+  'เบื่อจัง มีอะไรทำแก้เบื่อไหม',
+  'ชวนคุยเรื่องหนังหรือเพลงหน่อย',
+  'วันนี้เจอเรื่องขำๆ มาเล่าให้ฟัง',
 ];
 
 export const YOUTUBE_PRESETS: YoutubePreset[] = [
@@ -431,39 +528,68 @@ export const YOUTUBE_PRESETS: YoutubePreset[] = [
   },
 ];
 
-export function getEmotionLabel(emotion: NongMekEmotion, characterName: string): string {
+export function getEmotionLabel(
+  emotion: NongMekEmotion,
+  characterName: string,
+  profile?: UserProfile
+): string {
+  const you = getUserCallName(profile);
   switch (emotion) {
     case 'greeting':
-      return `${characterName}พร้อมต้อนรับเธอแล้ว`;
+      return `${characterName}พร้อมคุยกับ${you}แล้ว`;
     case 'listening':
       return `${characterName}กำลังตั้งใจฟังอยู่ตรงนี้`;
     case 'empathy':
-      return `${characterName}เข้าใจความรู้สึกของเธอนะ`;
+      return `${characterName}เข้าใจความรู้สึกของ${you}นะ`;
     case 'hugging':
-      return `${characterName}กำลังกอดปลอบเธออยู่นะ`;
+      return `${characterName}กำลังกอดปลอบ${you}อยู่นะ`;
     case 'cheering':
-      return `${characterName}ส่งแรงใจอุ่นๆ ให้เธอ`;
+      return `${characterName}ส่งแรงใจอุ่นๆ ให้${you}`;
     case 'petting':
-      return `${characterName}กำลังเคลิ้มและดีใจที่เธอลูบหัวนะ`;
+      return `${characterName}กำลังเคลิ้มและดีใจที่${you}ลูบหัวนะ`;
   }
+}
+
+function isLikelyCasualMessage(message?: string): boolean {
+  if (!message) return false;
+  const lower = message.toLowerCase();
+  const sadKeywords = ['เศร้า', 'เหนื่อย', 'ท้อ', 'ร้องไห้', 'เครียด', 'อกหัก', 'หมดไฟ', 'เหงา', 'เสียใจ', 'กังวล', 'ไม่ไหว'];
+  if (sadKeywords.some((kw) => lower.includes(kw))) return false;
+  const casualKeywords = ['เบื่อ', 'กินไร', 'กินอะไร', 'ว่าง', 'ดูหนัง', 'ฟังเพลง', 'เล่นเกม', 'ทำไร', 'ทำอะไร', 'ขำ', 'สนุก', 'คุยเล่น', 'หิว'];
+  return casualKeywords.some((kw) => lower.includes(kw));
 }
 
 export function pickFallbackComfort(
   topicId: TopicId,
   turnIndex: number,
-  characterId: CharacterId
+  characterId: CharacterId,
+  profile?: UserProfile,
+  userMessage?: string
 ): FallbackComfortResponse {
   const name = getCharacterProfile(characterId).name;
-  const raw =
-    turnIndex === 0
-      ? (BUILTIN_COMFORT_BY_TOPIC[topicId] ?? BUILTIN_COMFORT_BY_TOPIC.custom)[
-          Math.floor(Math.random() * (BUILTIN_COMFORT_BY_TOPIC[topicId] ?? BUILTIN_COMFORT_BY_TOPIC.custom).length)
-        ]
-      : BUILTIN_FOLLOWUP_REPLIES[(turnIndex - 1) % BUILTIN_FOLLOWUP_REPLIES.length];
+  const useCasual = topicId === 'casual' || isLikelyCasualMessage(userMessage);
+
+  let raw: FallbackComfortResponse;
+  if (useCasual) {
+    raw =
+      turnIndex === 0
+        ? BUILTIN_COMFORT_BY_TOPIC.casual[
+            Math.floor(Math.random() * BUILTIN_COMFORT_BY_TOPIC.casual.length)
+          ]
+        : BUILTIN_CASUAL_FOLLOWUP_REPLIES[
+            (turnIndex - 1) % BUILTIN_CASUAL_FOLLOWUP_REPLIES.length
+          ];
+  } else {
+    const topicPool = BUILTIN_COMFORT_BY_TOPIC[topicId] ?? BUILTIN_COMFORT_BY_TOPIC.custom;
+    raw =
+      turnIndex === 0
+        ? topicPool[Math.floor(Math.random() * topicPool.length)]
+        : BUILTIN_FOLLOWUP_REPLIES[(turnIndex - 1) % BUILTIN_FOLLOWUP_REPLIES.length];
+  }
 
   return {
-    reply: personalizeName(raw.reply, name),
-    gentleStep: personalizeName(raw.gentleStep, name),
+    reply: personalizeName(raw.reply, name, profile),
+    gentleStep: raw.gentleStep ? personalizeName(raw.gentleStep, name, profile) : '',
     emotion: raw.emotion,
   };
 }
@@ -471,7 +597,8 @@ export function pickFallbackComfort(
 export function pickFallbackCard(
   topicId: TopicId | undefined,
   characterId: CharacterId,
-  excludeQuote?: string
+  excludeQuote?: string,
+  profile?: UserProfile
 ): EncouragementCard {
   const name = getCharacterProfile(characterId).name;
   const topicPool = topicId ? BUILTIN_CARDS[topicId] : [];
@@ -483,10 +610,10 @@ export function pickFallbackCard(
 
   return {
     ...picked,
-    title: personalizeName(picked.title, name),
-    quote: personalizeName(picked.quote, name),
-    gentleReminder: personalizeName(picked.gentleReminder, name),
-    signature: personalizeName(picked.signature, name),
+    title: personalizeName(picked.title, name, profile),
+    quote: personalizeName(picked.quote, name, profile),
+    gentleReminder: personalizeName(picked.gentleReminder, name, profile),
+    signature: personalizeName(picked.signature, name, profile),
     characterId,
   };
 }

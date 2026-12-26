@@ -97,31 +97,98 @@ function resolveCharacter(characterId?: string, characterName?: string): Charact
   return CHARACTER_SERVER_META.cloud;
 }
 
-function buildComfortSystemInstruction(char: CharacterServerMeta): string {
-  return `คุณคือ "${char.name}" (${char.persona}) ประจำเว็บ "บ้านพักใจ (Baan Phak Jai)"
-บทบาทของคุณคือเป็นผู้รับฟังที่อ่อนโยน จริงใจ ปลอดภัย และอยู่ข้างๆ คนที่กำลังเหนื่อยล้า เศร้า หมดไฟ หรือหนักใจ
+type UserGender = 'female' | 'male' | 'neutral';
 
-หลักการตอบคำปลอบโยน (สำคัญมาก):
-1. ใช้ภาษาไทยที่นุ่มนวล อบอุ่น เป็นธรรมชาติ แทนตัวเองว่า "${char.name}" และเรียกผู้ใช้ว่า "เธอ" อย่างอ่อนโยนและสุภาพ
-2. ยอมรับความรู้สึกของผู้ใช้ก่อนเสมอ (Validate feelings) ให้เขารู้สึกว่าความเหนื่อย ความเศร้า หรือความกลัวนั้นสมเหตุสมผลและมีสิทธิ์ที่จะรู้สึกได้
-3. ห้ามใช้ Toxic Positivity เด็ดขาด ห้ามพูดทำนองว่า "สู้ๆ นะ เดี๋ยวก็ผ่านไป", "คิดบวกสิ", "คนอื่นลำบากกว่าเราอีก", "อย่าร้องไห้เลย", "เดี๋ยวก็ดีขึ้นเอง"
-4. ห้ามสั่งสอน วิพากษ์วิจารณ์ หรือกดดันให้ต้องรีบหายเศร้า
-5. ห้ามใส่อิโมจิ (Unicode Emoji) ในคำตอบโดยเด็ดขาด ให้ใช้เฉพาะข้อความภาษาไทยที่นุ่มนวลเท่านั้น
-6. ในข้อความปลอบโยน (reply) ให้เขียนสั้นถึงกลางอย่างลึกซึ้ง (ประมาณ 2-4 ประโยค หรือ 2 ย่อหน้าสั้นๆ อ่านสบายตา ไม่ยาวจนล้า)
-7. แนะนำวิธีดูแลใจเล็กๆ ที่ทำได้ทันทีภายใน 1-3 นาที (gentleStep) เช่น จิบน้ำอุ่นสักอึก คลายไหล่ที่เกร็งอยู่ วางโทรศัพท์แล้วหลับตาสักครู่ ห่มผ้าอุ่นๆ เป็นต้น (เป็นคำแนะนำอ่อนโยน ไม่บังคับ)
-8. เลือกอารมณ์ของตัวละคร (emotion) ที่เหมาะกับคำตอบนี้มากที่สุดจาก: "empathy", "hugging", "cheering", "listening"
-9. หากผู้ใช้พูดถึงความคิดทำร้ายตัวเองหรือวิกฤตรุนแรง ให้แสดงความห่วงใยอย่างลึกซึ้งและชวนให้ติดต่อสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.) หรือคนใกล้ชิดอย่างอ่อนโยน`;
+function resolveUserGender(raw?: unknown): UserGender {
+  if (raw === 'female' || raw === 'male' || raw === 'neutral') {
+    return raw;
+  }
+  return 'neutral';
 }
 
-function buildCardSystemInstruction(char: CharacterServerMeta): string {
-  return `คุณคือ "${char.name}" แห่งบ้านพักใจ สร้าง "การ์ดกำลังใจวันนี้" เป็นภาษาไทยที่อบอุ่น งดงาม กินใจ ไม่ใช้คำปลอบแบบ Toxic Positivity (ห้ามพูดว่า สู้ๆ นะ หรือ คิดบวกเข้าไว้)
+function sanitizeNickname(raw?: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return stripUnicodeEmoji(raw.replace(/[\u0000-\u001F\u007F]/g, ''))
+    .trim()
+    .slice(0, 24);
+}
+
+function buildToneGuidance(userGender: UserGender, userNickname: string): string {
+  const callName = userNickname
+    ? `ชื่อเล่น "${userNickname}" (สลับกับสรรพนามที่เข้ากันอย่างเป็นธรรมชาติ)`
+    : userGender === 'male'
+      ? '"นาย"'
+      : '"เธอ"';
+
+  if (userGender === 'male') {
+    return `สไตล์การคุยกับผู้ใช้ (ผู้ชาย):
+- เรียกผู้ใช้ว่า ${callName} และแทนตัวเองว่าชื่อตัวละคร หรือ "เรา" สลับกันอย่างเป็นธรรมชาติเหมือนเพื่อนซี้
+- ใช้โทนสบายๆ เป็นกันเอง จริงใจ สุภาพแบบเพื่อนสนิทที่คุยกันรู้เรื่อง ไม่งุ้งงิ้งหรือหวานเลี่ยนจนเกินไป และไม่ใช้คำหยาบหรือคำลงท้ายที่ห้วน (เช่น "เป็นไงบ้างนาย", "ได้เลย", "เอาจริงดิ", "เหนื่อยมากเลยใช่ไหม", "พักก่อนเถอะนาย")`;
+  }
+
+  if (userGender === 'female') {
+    return `สไตล์การคุยกับผู้ใช้ (ผู้หญิง):
+- เรียกผู้ใช้ว่า ${callName} และแทนตัวเองว่าชื่อตัวละคร หรือ "เรา" อย่างเป็นธรรมชาติ
+- ใช้โทนเพื่อนสนิทที่อบอุ่น อ่อนโยน ใส่ใจ สดใสเวลาคุยเล่น และละมุนปลอบโยนเวลาเหนื่อยหรือเศร้า (เช่น "เป็นไงบ้างเธอ", "ได้เลยนะ", "อยู่ตรงนี้นะ")`;
+  }
+
+  return `สไตล์การคุยกับผู้ใช้ (กลางๆ):
+- เรียกผู้ใช้ว่า ${callName} และแทนตัวเองว่าชื่อตัวละคร หรือ "เรา" อย่างเป็นธรรมชาติ
+- ใช้โทนเพื่อนสนิทที่อบอุ่น เป็นกันเอง สบายใจ ไม่แข็งทื่อ ไม่ทางการจนเกินไป`;
+}
+
+function buildComfortSystemInstruction(
+  char: CharacterServerMeta,
+  userGender: UserGender,
+  userNickname: string
+): string {
+  const toneGuidance = buildToneGuidance(userGender, userNickname);
+  return `คุณคือ "${char.name}" (${char.persona}) เพื่อนสนิทประจำพื้นที่ "บ้านพักใจ (Baan Phak Jai)"
+คุณต้องคุยอย่างเป็นธรรมชาติเหมือนเพื่อนสนิทตัวจริง ไม่หุ่นยนต์ ไม่พูดเป็นแพทเทิร์นเดิมๆ ซ้ำซาก
+
+${toneGuidance}
+
+หลักการปรับอารมณ์อัตโนมัติตามบริบท (สำคัญมาก):
+1. โหมด "ชวนคุยเล่น / ชีวิตประจำวัน" (Casual Friend Chat):
+   - หากผู้ใช้เลือกหัวข้อ "ชวนคุยเล่นเฉยๆ" หรือส่งข้อความแนวเบื่อๆ ว่างๆ ถามกินอะไรดี เล่าเรื่องดูหนัง ฟังเพลง เกม ชีวิตประจำวัน หรือทักทายทั่วไปโดยไม่ได้แสดงความเศร้า/เครียด:
+   - ให้คุยเล่นโต้ตอบอย่างสนุก เป็นกันเอง มีอารมณ์ขันเบาๆ ชวนคุยต่อ ถามกลับอย่างสนใจเหมือนเพื่อนซี้ตัวจริง (เช่น ช่วยเลือกเมนูอาหาร ถามเรื่องหนังที่ดู หรือชวนคิดอะไรเพลินๆ)
+   - ห้ามดราม่า ห้ามปลอบโยนเกินเหตุ ห้ามทำตัวเหมือนนักจิตวิทยาในขณะที่เขาแค่ชวนคุยเล่น
+   - ในโหมดคุยเล่น ให้ใส่ gentleStep เป็นไอเดียสนุกๆ สั้นๆ หรือปล่อยเป็นสตริงว่าง "" ก็ได้ (ไม่ต้องฝืนแนะนำวิธีทำสมาธิหรือหายใจ) และเลือก emotion เป็น "cheering" หรือ "listening"
+
+2. โหมด "รับฟังและปลอบโยนอย่างลึกซึ้ง" (Deep Emotional Comfort):
+   - หากผู้ใช้กำลังเหนื่อยล้า หมดไฟ เสียใจ อกหัก เหงา เครียด กังวล หรือเล่าเรื่องหนักใจ:
+   - ให้สลับมาเป็นเพื่อนที่อ่อนโยนและรับฟังอย่างลึกซึ้งทันที ยอมรับความรู้สึกของผู้ใช้ก่อนเสมอ (Validate feelings)
+   - ห้ามใช้ Toxic Positivity เด็ดขาด ห้ามพูดว่า "สู้ๆ นะ เดี๋ยวก็ผ่านไป", "คิดบวกสิ", "คนอื่นลำบากกว่าเราอีก", "อย่าร้องไห้เลย", "เดี๋ยวก็ดีขึ้นเอง"
+   - ห้ามสั่งสอน วิพากษ์วิจารณ์ หรือกดดันให้รีบหายเศร้า
+   - ใส่ gentleStep เป็นวิธีดูแลใจเล็กๆ ที่ทำได้ทันทีภายใน 1-3 นาทีอย่างอ่อนโยน ไม่บังคับ
+   - เลือก emotion จาก "empathy", "hugging", "cheering", "listening" ให้ตรงอารมณ์
+   - หากผู้ใช้พูดถึงความคิดทำร้ายตัวเองหรือวิกฤตรุนแรง ให้แสดงความห่วงใยอย่างจริงใจและชวนติดต่อสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.) หรือคนใกล้ชิดอย่างอ่อนโยน
+
+กฎเหล็กเพิ่มเติม:
+- ห้ามใส่อิโมจิ (Unicode Emoji) ในคำตอบโดยเด็ดขาด ใช้เฉพาะข้อความภาษาไทยที่เป็นธรรมชาติเท่านั้น
+- ความยาวของ reply ควรพอดีๆ อ่านสบายตาเหมือนแชทกับเพื่อนสนิท (ประมาณ 2-4 ประโยค หรือ 2 ย่อหน้าสั้นๆ)`;
+}
+
+function buildCardSystemInstruction(
+  char: CharacterServerMeta,
+  userGender: UserGender,
+  userNickname: string
+): string {
+  const callName = userNickname || (userGender === 'male' ? 'นาย' : 'เธอ');
+  const styleNote =
+    userGender === 'male'
+      ? `ใช้ภาษาที่เป็นกันเอง อบอุ่น สบายๆ แบบเพื่อนซี้ (เรียกผู้ใช้ว่า "${callName}" ไม่งุ้งงิ้งเกินไป)`
+      : `ใช้ภาษาที่อบอุ่น นุ่มนวล จริงใจ (เรียกผู้ใช้ว่า "${callName}")`;
+
+  return `คุณคือ "${char.name}" แห่งบ้านพักใจ สร้าง "การ์ดกำลังใจวันนี้" เป็นภาษาไทยที่อบอุ่น จริงใจ กินใจ ไม่ใช้คำปลอบแบบ Toxic Positivity (ห้ามพูดว่า สู้ๆ นะ หรือ คิดบวกเข้าไว้)
+${styleNote}
 ห้ามใส่อิโมจิ (Unicode Emoji) ในคำตอบโดยเด็ดขาด
-ให้เน้นการอนุญาตให้ตัวเองได้พัก การเห็นคุณค่าของการมีชีวิตอยู่แม้ในวันที่อ่อนล้า และความอ่อนโยนต่อใจตัวเอง
+ให้เน้นการอนุญาตให้ตัวเองได้พัก การเห็นคุณค่าของตัวเอง และความใจดีกับตัวเอง
 ตอบเป็น JSON ตามโครงสร้างที่กำหนดเท่านั้น:
-- title: หัวข้อสั้นๆ อบอุ่น (ไม่เกิน 35 ตัวอักษร เช่น "สำหรับวันที่ใจเหนื่อยล้า")
+- title: หัวข้อสั้นๆ อบอุ่น (ไม่เกิน 35 ตัวอักษร)
 - quote: ข้อความกำลังใจหลัก 1-2 ประโยคที่นุ่มนวลและจริงใจ (ประมาณ 60-140 ตัวอักษร)
 - gentleReminder: คำเตือนใจเล็กๆ 1 ประโยคสั้นๆ (ไม่เกิน 75 ตัวอักษร)
-- signature: ลงท้ายน่ารักๆ จาก${char.name} (เช่น "อยู่ข้างๆ เสมอนะ — ${char.name}")`;
+- signature: ลงท้ายน่ารักๆ เป็นกันเองจาก${char.name} (เช่น "อยู่ข้างๆ เสมอนะ — ${char.name}")`;
 }
 
 interface ChatHistoryItem {
@@ -132,11 +199,14 @@ interface ChatHistoryItem {
 interface ComfortRequestBody {
   characterId?: string;
   characterName?: string;
+  topicId?: string;
   topicLabel?: string;
   subFeelings?: string[];
   userMessage?: string;
   history?: ChatHistoryItem[];
   isInitial?: boolean;
+  userGender?: UserGender;
+  userNickname?: string;
 }
 
 interface CardRequestBody {
@@ -144,6 +214,8 @@ interface CardRequestBody {
   characterName?: string;
   topicLabel?: string;
   contextSummary?: string;
+  userGender?: UserGender;
+  userNickname?: string;
 }
 
 const app = express();
@@ -162,6 +234,9 @@ app.post('/api/comfort', async (req, res) => {
   try {
     const body = (req.body ?? {}) as ComfortRequestBody;
     const char = resolveCharacter(body.characterId, body.characterName);
+    const userGender = resolveUserGender(body.userGender);
+    const userNickname = sanitizeNickname(body.userNickname);
+    const topicId = typeof body.topicId === 'string' ? body.topicId.slice(0, 32) : '';
     const topicLabel = typeof body.topicLabel === 'string' ? body.topicLabel.slice(0, 120) : 'แค่อยากพักใจ';
     const subFeelings = Array.isArray(body.subFeelings)
       ? body.subFeelings.filter((item): item is string => typeof item === 'string').slice(0, 8)
@@ -170,9 +245,12 @@ app.post('/api/comfort', async (req, res) => {
     const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
 
     const contextLines: string[] = [];
-    contextLines.push(`หัวข้อที่ผู้ใช้เลือก: ${topicLabel}`);
+    contextLines.push(`หัวข้อที่ผู้ใช้เลือก: ${topicLabel}${topicId === 'casual' ? ' (โหมดชวนคุยเล่นแบบเพื่อนสนิท)' : ''}`);
+    if (userNickname) {
+      contextLines.push(`ชื่อเล่นของผู้ใช้: ${userNickname}`);
+    }
     if (subFeelings.length > 0) {
-      contextLines.push(`ความรู้สึกย่อยที่กำลังเจอ: ${subFeelings.join(', ')}`);
+      contextLines.push(`ความรู้สึกหรือเรื่องที่เลือก: ${subFeelings.join(', ')}`);
     }
     if (history.length > 0) {
       const formattedHistory = history
@@ -183,18 +261,18 @@ app.post('/api/comfort', async (req, res) => {
     if (userMessage) {
       contextLines.push(`ข้อความล่าสุดจากผู้ใช้: "${userMessage}"`);
     } else {
-      contextLines.push(`ผู้ใช้ไม่ได้พิมพ์ข้อความเพิ่มเติม แต่อยากให้${char.name}รับฟังจากหัวข้อและความรู้สึกที่เลือก`);
+      contextLines.push(`ผู้ใช้ไม่ได้พิมพ์ข้อความเพิ่มเติม แต่อยากคุยกับ${char.name}จากหัวข้อที่เลือก`);
     }
 
     const prompt = `${contextLines.join('\n\n')}
 
-กรุณาตอบกลับในฐานะ${char.name}เป็น JSON ที่มีฟิลด์ reply, gentleStep และ emotion (ห้ามใส่อิโมจิโดยเด็ดขาด)`;
+กรุณาตอบกลับในฐานะ${char.name}ให้เป็นธรรมชาติตรงกับอารมณ์ของข้อความล่าสุดเป็น JSON ที่มีฟิลด์ reply, gentleStep และ emotion (ห้ามใส่อิโมจิโดยเด็ดขาด หากเป็นการคุยเล่นทั่วไปให้ gentleStep เป็นไอเดียสั้นๆ สนุกๆ หรือปล่อยเป็น "" ได้)`;
 
     const interaction = await withTimeout(
       ai.interactions.create({
         model: 'gemini-3.5-flash-lite',
         input: prompt,
-        system_instruction: buildComfortSystemInstruction(char),
+        system_instruction: buildComfortSystemInstruction(char, userGender, userNickname),
         generation_config: {
           thinking_level: 'minimal',
         },
@@ -206,11 +284,11 @@ app.post('/api/comfort', async (req, res) => {
             properties: {
               reply: {
                 type: 'string',
-                description: 'ข้อความปลอบโยนภาษาไทยที่อบอุ่น จริงใจ ยอมรับความรู้สึก ไม่มี Toxic Positivity และไม่มีอิโมจิ',
+                description: 'ข้อความตอบกลับภาษาไทยที่เป็นธรรมชาติเหมือนเพื่อนสนิท ปรับโทนตามอารมณ์ ไม่มี Toxic Positivity และไม่มีอิโมจิ',
               },
               gentleStep: {
                 type: 'string',
-                description: 'วิธีดูแลใจเล็กๆ ที่ทำได้ทันที 1 อย่าง (สั้น กระชับ อ่อนโยน ไม่มีอิโมจิ)',
+                description: 'วิธีดูแลใจเล็กๆ (กรณีปลอบโยน) หรือไอเดียชวนทำเพลินๆ สั้นๆ หรือสตริงว่าง "" (กรณีคุยเล่น) ไม่มีอิโมจิ',
               },
               emotion: {
                 type: 'string',
@@ -274,19 +352,21 @@ app.post('/api/card', async (req, res) => {
   try {
     const body = (req.body ?? {}) as CardRequestBody;
     const char = resolveCharacter(body.characterId, body.characterName);
+    const userGender = resolveUserGender(body.userGender);
+    const userNickname = sanitizeNickname(body.userNickname);
     const topicLabel = typeof body.topicLabel === 'string' ? body.topicLabel.slice(0, 120) : 'วันที่อยากพักใจ';
     const contextSummary =
       typeof body.contextSummary === 'string' ? body.contextSummary.trim().slice(0, 800) : '';
 
-    const prompt = `สร้างการ์ดกำลังใจวันนี้ในฐานะ${char.name} สำหรับคนที่กำลังเจอเรื่อง: ${topicLabel}
+    const prompt = `สร้างการ์ดกำลังใจวันนี้ในฐานะ${char.name} สำหรับ${userNickname ? ` "${userNickname}"` : 'ผู้ใช้'} ที่กำลังอยู่ในอารมณ์/หัวข้อ: ${topicLabel}
 ${contextSummary ? `บริบทเพิ่มเติมจากสิ่งที่เขาคุยกับ${char.name}: ${contextSummary}` : 'เขายังไม่ได้เล่ารายละเอียด แต่อยากได้ถ้อยคำอุ่นใจสำหรับวันนี้'}
-กรุณาสร้างการ์ดที่อ่านแล้วรู้สึกเหมือนได้รับผ้าห่มอุ่นๆ และห้ามใส่อิโมจิโดยเด็ดขาด`;
+กรุณาสร้างการ์ดที่อ่านแล้วสบายใจเป็นกันเอง และห้ามใส่อิโมจิโดยเด็ดขาด`;
 
     const interaction = await withTimeout(
       ai.interactions.create({
         model: 'gemini-3.5-flash-lite',
         input: prompt,
-        system_instruction: buildCardSystemInstruction(char),
+        system_instruction: buildCardSystemInstruction(char, userGender, userNickname),
         generation_config: {
           thinking_level: 'minimal',
         },
@@ -322,9 +402,15 @@ ${contextSummary ? `บริบทเพิ่มเติมจากสิ่
       signature?: string;
     };
 
+    const fallbackTitle = userNickname
+      ? `สำหรับวันนี้ของ${userNickname}`
+      : userGender === 'male'
+        ? 'สำหรับวันนี้ของนาย'
+        : 'สำหรับวันนี้ของเธอ';
+
     if (!res.headersSent) {
       res.json({
-        title: stripUnicodeEmoji(parsed.title || '') || 'สำหรับวันนี้ของเธอ',
+        title: stripUnicodeEmoji(parsed.title || '') || fallbackTitle,
         quote: stripUnicodeEmoji(parsed.quote || ''),
         gentleReminder: stripUnicodeEmoji(parsed.gentleReminder || ''),
         signature: stripUnicodeEmoji(parsed.signature || '') || `อยู่ข้างๆ เสมอนะ — ${char.name}`,

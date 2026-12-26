@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CharacterId, CompanionAction, NongMekEmotion } from '../types';
-import { ambientAudio } from '../utils/ambientAudio';
+import { characterAudio } from '../utils/characterAudio';
 import { CompanionMascot } from './CompanionMascot';
-import { PawWalkIcon, SparkleActionIcon, SparkleHeartIcon } from './CustomIcons';
+import {
+  PawWalkIcon,
+  SparkleActionIcon,
+  SparkleHeartIcon,
+  VolumeOffIcon,
+  VolumeOnIcon,
+} from './CustomIcons';
 
 interface CompanionStageProps {
   characterId: CharacterId;
@@ -11,6 +17,8 @@ interface CompanionStageProps {
   isThinking?: boolean;
   petReply: string | null;
   onPet: () => void;
+  sfxEnabled: boolean;
+  onToggleSfx: () => void;
   compact?: boolean;
 }
 
@@ -55,6 +63,40 @@ const TRICK_META: Record<
   },
 };
 
+function getLiveActivityLabel(
+  characterId: CharacterId,
+  characterName: string,
+  action: CompanionAction,
+  emotion: NongMekEmotion,
+  isThinking: boolean
+): string {
+  if (emotion === 'petting') {
+    return `${characterName}กำลังเคลิ้มตอนโดนลูบหัว`;
+  }
+  if (isThinking) {
+    return `${characterName}กำลังตั้งใจฟังและคิดคำตอบ`;
+  }
+  switch (action) {
+    case 'walking':
+      if (characterId === 'cloud') return `${characterName}กำลังลอยตามลม`;
+      if (characterId === 'bird') return `${characterName}กำลังกระโดดเดินเล่น`;
+      if (characterId === 'hamster') return `${characterName}กำลังวิ่งเตาะแตะ`;
+      return `${characterName}กำลังเดินวนเล่น`;
+    case 'flying':
+      return `${characterName}กำลังบินเล่น`;
+    case 'barking':
+      return `${characterName}กำลังเห่าเรียก`;
+    case 'chirping':
+      return `${characterName}กำลังร้องจิ๊บๆ`;
+    case 'munching':
+      return `${characterName}กำลังแทะเมล็ด`;
+    case 'sipping':
+      return `${characterName}กำลังจิบโกโก้อุ่น`;
+    default:
+      return 'แตะที่ว่างเรียกน้อง · แตะตัวลูบหัว';
+  }
+}
+
 export function CompanionStage({
   characterId,
   characterName,
@@ -62,6 +104,8 @@ export function CompanionStage({
   isThinking = false,
   petReply,
   onPet,
+  sfxEnabled,
+  onToggleSfx,
   compact = false,
 }: CompanionStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -165,7 +209,10 @@ export function CompanionStage({
 
       s.moveDuration = Math.max(850, (dist / speed) * 1000);
       setFacing(clampedX >= s.x ? 'right' : 'left');
-      setAction(willFly && characterId === 'bird' ? 'flying' : 'walking');
+      const isBirdFlying = willFly && characterId === 'bird';
+      setAction(isBirdFlying ? 'flying' : 'walking');
+
+      characterAudio.play(characterId, isBirdFlying ? 'fly' : 'walk', { force: fromUser });
     },
     [characterId]
   );
@@ -176,14 +223,14 @@ export function CompanionStage({
       const s = stateRef.current;
       const meta = TRICK_META[characterId];
 
-      // For bird, if clicked by user and currently on ground, do a cute flight loop first 50% of the time or chirp!
+      // For bird, if clicked by user and currently on ground, do a cute flight loop first 45% of the time or chirp!
       if (characterId === 'bird' && fromUser && Math.random() < 0.45) {
         const dest = s.x > 50 ? 22 + Math.random() * 16 : 62 + Math.random() * 16;
         commandMoveTo(dest, true, true);
         const line = meta.bubbles[s.bubbleIdx % meta.bubbles.length];
         s.bubbleIdx += 1;
         showTemporaryBubble(line, 1900);
-        ambientAudio.playBirdChirp();
+        characterAudio.play('bird', 'trick', { force: true });
         s.nextAutoAt = Date.now() + 4200;
         return;
       }
@@ -200,15 +247,7 @@ export function CompanionStage({
       setAction(meta.action);
       showTemporaryBubble(line, meta.durationMs);
 
-      if (characterId === 'dog') {
-        ambientAudio.playDogBark();
-      } else if (characterId === 'bird') {
-        ambientAudio.playBirdChirp();
-      } else if (characterId === 'hamster') {
-        ambientAudio.playHamsterMunch();
-      } else {
-        ambientAudio.playCloudSip();
-      }
+      characterAudio.play(characterId, 'trick', { force: fromUser });
     },
     [characterId, commandMoveTo, showTemporaryBubble]
   );
@@ -379,10 +418,34 @@ export function CompanionStage({
           }}
         />
 
-        {/* Quiet stage top-left hint (unboxed text, zero pills) */}
-        <div className="pointer-events-none absolute top-3 left-3.5 right-3.5 flex items-center justify-between text-[11.5px] text-[var(--ink-muted)]">
-          <span>แตะพื้นที่ว่างเพื่อเรียกน้องเดินมาหา</span>
-          <span className="hidden sm:inline">แตะที่ตัวเพื่อลูบหัว</span>
+        {/* Stage top bar: Live activity status (left) + Independent Character SFX toggle (right) */}
+        <div className="pointer-events-none absolute top-2.5 right-2.5 left-3 z-10 flex items-center justify-between gap-2">
+          <span className="truncate text-[11.5px] font-medium text-[var(--ink-secondary)]">
+            {getLiveActivityLabel(characterId, characterName, action, emotion, isThinking)}
+          </span>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSfx();
+            }}
+            aria-pressed={sfxEnabled}
+            aria-label={sfxEnabled ? 'ปิดเสียงเอฟเฟกต์ของน้อง' : 'เปิดเสียงเอฟเฟกต์ของน้อง'}
+            title={sfxEnabled ? 'เสียงน้องเปิดอยู่ (แยกจากเพลงพื้นหลัง)' : 'เสียงน้องปิดอยู่'}
+            className={`pointer-events-auto inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+              sfxEnabled
+                ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
+                : 'sanctuary-subtle text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            {sfxEnabled ? (
+              <VolumeOnIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+            ) : (
+              <VolumeOffIcon className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span>{sfxEnabled ? 'เสียงน้อง: เปิด' : 'เสียงน้อง: ปิด'}</span>
+          </button>
         </div>
 
         {/* Optical tap ripples */}

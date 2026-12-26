@@ -21,6 +21,7 @@ import {
   ResetLoopIcon,
   SendPaperPlaneIcon,
   TopicIcon,
+  UserProfileIcon,
   VolumeOnIcon,
 } from './components/CustomIcons';
 import { EncouragementCardModal } from './components/EncouragementCardModal';
@@ -29,10 +30,14 @@ import { LiquidGlassFilters } from './components/LiquidGlassFilters';
 import { LivingThemeBackdrop } from './components/LivingThemeBackdrop';
 import { MusicPlayerShell } from './components/MusicPlayerShell';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
+import { WelcomeProfileModal } from './components/WelcomeProfileModal';
 import {
+  CASUAL_QUICK_REPLIES,
   CHARACTER_PROFILES,
+  formatProfileButtonLabel,
   getCharacterProfile,
   getEmotionLabel,
+  getUserCallName,
   personalizeName,
   pickFallbackCard,
   pickFallbackComfort,
@@ -55,12 +60,21 @@ import type {
   ThemeConfig,
   ThemeMode,
   TopicOption,
+  UserProfile,
 } from './types';
 import { ambientAudio } from './utils/ambientAudio';
+import { characterAudio } from './utils/characterAudio';
 
 type FlowStep = 'select-topic' | 'explore-feelings' | 'chat';
 
 const CHARACTER_STORAGE_KEY = 'baan-phak-jai-character';
+const USER_PROFILE_STORAGE_KEY = 'baan-phak-jai-user-profile-v1';
+
+const DEFAULT_USER_PROFILE: UserProfile = {
+  gender: 'neutral',
+  nickname: '',
+  completed: false,
+};
 
 function formatTimeNow(): string {
   return new Date().toLocaleTimeString('th-TH', {
@@ -78,6 +92,24 @@ function loadSavedCharacter(): CharacterId {
   return 'cloud';
 }
 
+function loadSavedUserProfile(): UserProfile {
+  if (typeof window === 'undefined') return DEFAULT_USER_PROFILE;
+  try {
+    const raw = window.localStorage.getItem(USER_PROFILE_STORAGE_KEY);
+    if (!raw) return DEFAULT_USER_PROFILE;
+    const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    const gender =
+      parsed.gender === 'female' || parsed.gender === 'male' || parsed.gender === 'neutral'
+        ? parsed.gender
+        : 'neutral';
+    const nickname = typeof parsed.nickname === 'string' ? parsed.nickname.trim().slice(0, 24) : '';
+    const completed = Boolean(parsed.completed);
+    return { gender, nickname, completed };
+  } catch {
+    return DEFAULT_USER_PROFILE;
+  }
+}
+
 export default function App() {
   // Full 6-Atmosphere + Liquid Glass/Paper/Minimal Theme Studio State
   const [themeConfig, setThemeConfig] = useState<ThemeConfig>(loadSavedThemeConfig);
@@ -89,6 +121,16 @@ export default function App() {
   // Companion character state (persisted in localStorage)
   const [characterId, setCharacterId] = useState<CharacterId>(loadSavedCharacter);
   const character = getCharacterProfile(characterId);
+
+  // User profile (gender style + optional nickname) persisted in localStorage
+  const [userProfile, setUserProfile] = useState<UserProfile>(loadSavedUserProfile);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(
+    () => !loadSavedUserProfile().completed
+  );
+  const userCallName = getUserCallName(userProfile);
+
+  // Independent companion activity SFX toggle (separate from background music)
+  const [charSfxEnabled, setCharSfxEnabled] = useState<boolean>(() => characterAudio.isEnabled());
 
   // Audio & Music player state
   const [audioPreset, setAudioPreset] = useState<AmbientPreset>('off');
@@ -193,6 +235,43 @@ export default function App() {
     }
   };
 
+  const handleSaveUserProfile = (nextProfile: UserProfile) => {
+    const normalized: UserProfile = {
+      gender: nextProfile.gender,
+      nickname: nextProfile.nickname.trim().slice(0, 24),
+      completed: true,
+    };
+    setUserProfile(normalized);
+    setIsProfileModalOpen(false);
+    try {
+      window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(normalized));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleSkipUserProfile = () => {
+    const skipped: UserProfile = { ...userProfile, completed: true };
+    setUserProfile(skipped);
+    setIsProfileModalOpen(false);
+    try {
+      window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(skipped));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleToggleCharSfx = () => {
+    setCharSfxEnabled((prev) => {
+      const next = !prev;
+      characterAudio.setEnabled(next);
+      if (next) {
+        characterAudio.play(characterId, 'petting', { force: true });
+      }
+      return next;
+    });
+  };
+
   const handleSelectAudioPreset = (preset: AmbientPreset) => {
     setAudioPreset(preset);
     ambientAudio.setPreset(preset);
@@ -210,10 +289,10 @@ export default function App() {
     }
     setEmotion('petting');
     const pool = character.petMessages;
-    const reply = pool[petIndexRef.current % pool.length];
+    const rawReply = pool[petIndexRef.current % pool.length];
     petIndexRef.current += 1;
-    setPetReply(reply);
-    ambientAudio.playPetChime();
+    setPetReply(personalizeName(rawReply, character.name, userProfile));
+    characterAudio.play(characterId, 'petting', { force: true });
 
     if (petTimerRef.current) {
       window.clearTimeout(petTimerRef.current);
@@ -278,11 +357,14 @@ export default function App() {
         body: JSON.stringify({
           characterId: activeProfile.id,
           characterName: activeProfile.name,
+          topicId: params.topic.id,
           topicLabel: params.topic.title,
           subFeelings: params.subFeelings,
           userMessage: params.userMessage,
           history: params.history.map((m) => ({ role: m.role, content: m.content })),
           isInitial: params.turnIndex === 0,
+          userGender: userProfile.gender,
+          userNickname: userProfile.nickname,
         }),
       });
 
@@ -309,7 +391,7 @@ export default function App() {
           id: `assistant-${Date.now()}`,
           role: 'assistant',
           content: data.reply!,
-          gentleStep: data.gentleStep,
+          gentleStep: data.gentleStep || undefined,
           emotion: nextEmotion,
           characterId: activeProfile.id,
           timestamp: formatTimeNow(),
@@ -319,7 +401,9 @@ export default function App() {
       const fallback = pickFallbackComfort(
         params.topic.id,
         params.turnIndex,
-        params.activeCharacterId
+        params.activeCharacterId,
+        userProfile,
+        params.userMessage
       );
       setEmotion(fallback.emotion);
       setMessages((prev) => [
@@ -328,7 +412,7 @@ export default function App() {
           id: `assistant-${Date.now()}`,
           role: 'assistant',
           content: fallback.reply,
-          gentleStep: fallback.gentleStep,
+          gentleStep: fallback.gentleStep || undefined,
           emotion: fallback.emotion,
           characterId: activeProfile.id,
           timestamp: formatTimeNow(),
@@ -380,7 +464,10 @@ export default function App() {
     const text = (overrideText ?? chatInput).trim();
     if (!text || isReplying) return;
 
-    const activeTopic = selectedTopic ?? TOPIC_OPTIONS[5];
+    const activeTopic =
+      selectedTopic ??
+      TOPIC_OPTIONS.find((t) => t.id === 'custom') ??
+      TOPIC_OPTIONS[TOPIC_OPTIONS.length - 1];
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -447,6 +534,8 @@ export default function App() {
           characterId: character.id,
           characterName: character.name,
           topicLabel,
+          userGender: userProfile.gender,
+          userNickname: userProfile.nickname,
           contextSummary: forceFallbackShuffle
             ? userContext
               ? `${userContext} (ขอข้อความมุมมองใหม่อีกใบ)`
@@ -464,7 +553,7 @@ export default function App() {
       if (!data.quote) throw new Error('Empty quote');
       setCardData({ ...data, topicId: selectedTopic?.id, characterId: character.id });
     } catch {
-      setCardData(pickFallbackCard(selectedTopic?.id, character.id, cardData?.quote));
+      setCardData(pickFallbackCard(selectedTopic?.id, character.id, cardData?.quote, userProfile));
     } finally {
       window.clearTimeout(timeoutId);
       setIsCardLoading(false);
@@ -521,6 +610,19 @@ export default function App() {
                 <span className="hidden md:inline">หน้าแรก</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setIsProfileModalOpen(true)}
+              aria-label="ตั้งค่าโปรไฟล์และสไตล์การคุย"
+              title="เปลี่ยนโปรไฟล์ / ชื่อเล่น / สไตล์การคุย"
+              className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3.5"
+            >
+              <UserProfileIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span className="hidden max-w-[120px] truncate md:inline">
+                {formatProfileButtonLabel(userProfile)}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -607,7 +709,7 @@ export default function App() {
                       </span>
                     </p>
                     <p className="truncate text-[12px] text-[var(--ink-secondary)]">
-                      {petReply ?? getEmotionLabel(emotion, character.name)}
+                      {petReply ?? getEmotionLabel(emotion, character.name, userProfile)}
                     </p>
                   </div>
                 </div>
@@ -659,7 +761,7 @@ export default function App() {
                       </span>
                     </p>
                     <p className="truncate text-[12px] text-[var(--ink-secondary)]">
-                      {getEmotionLabel(emotion, character.name)}
+                      {getEmotionLabel(emotion, character.name, userProfile)}
                     </p>
                   </div>
                   <button
@@ -678,6 +780,8 @@ export default function App() {
                   isThinking={isReplying}
                   petReply={petReply}
                   onPet={handlePetHead}
+                  sfxEnabled={charSfxEnabled}
+                  onToggleSfx={handleToggleCharSfx}
                   compact
                 />
 
@@ -754,7 +858,7 @@ export default function App() {
                     </span>
                   </p>
                   <p className="mt-0.5 text-[13px] text-[var(--ink-secondary)]">
-                    {getEmotionLabel(emotion, character.name)}
+                    {getEmotionLabel(emotion, character.name, userProfile)}
                   </p>
                 </div>
 
@@ -776,6 +880,8 @@ export default function App() {
                 isThinking={isReplying}
                 petReply={petReply}
                 onPet={handlePetHead}
+                sfxEnabled={charSfxEnabled}
+                onToggleSfx={handleToggleCharSfx}
               />
 
               {/* 4 Quick Companion Stamps (Clear Luminous Liquid Glass Interactive) */}
@@ -861,38 +967,49 @@ export default function App() {
                     พื้นที่พักใจส่วนตัว · {activePalette.shortLabel}
                   </p>
                   <h1 className="font-display mt-2 text-[23px] leading-[1.45] font-semibold text-balance text-[var(--ink-primary)] sm:text-[28px]">
-                    วันนี้หัวใจเป็นยังไงบ้าง... เล่าให้{character.name}ฟังได้นะ
+                    {userProfile.nickname
+                      ? `วันนี้เป็นยังไงบ้าง ${userProfile.nickname}... คุยกับ${character.name}ได้นะ`
+                      : userProfile.gender === 'male'
+                        ? `วันนี้เป็นไงบ้างนาย... เล่าหรือชวน${character.name}คุยได้เลยนะ`
+                        : `วันนี้หัวใจเป็นยังไงบ้าง... เล่าให้${character.name}ฟังได้นะ`}
                   </h1>
                   <p className="prose-reading mt-3 text-[var(--ink-secondary)]">
-                    วางความเหนื่อยล้าและเรื่องหนักใจลงตรงนี้ก่อนได้เลยนะ ไม่ต้องฝืนเข้มแข็ง ไม่ต้องรีบหาคำตอบ
-                    เลือกเรื่องที่ใกล้เคียงกับความรู้สึกตอนนี้ แล้ว{character.name}จะค่อยๆ นั่งรับฟังอย่างอ่อนโยน
+                    ไม่ว่าจะเหนื่อยล้าอยากระบายเรื่องหนักใจ หรือแค่อยากหาเพื่อนชวนคุยเล่นเพลินๆ ก็เลือกหัวข้อด้านล่างได้เลย
+                    {character.name}พร้อมอยู่เป็นเพื่อน{userCallName}ตรงนี้เสมอนะ
                   </p>
                 </div>
 
                 <div className="my-7 h-px w-full bg-[var(--border-hairline)]" />
 
-                {/* 2x3 Topic Cards Grid */}
+                {/* Topic Cards Grid (6 Emotional/Custom Cards + Full-Width Casual Friend Chat Card) */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
-                  {TOPIC_OPTIONS.map((topic) => (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => handleSelectTopic(topic)}
-                      className="sanctuary-elevated glass-interactive group flex min-h-[88px] items-center gap-3.5 rounded-[20px] px-4 py-3.5 text-left transition-all duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                    >
-                      <span className="sanctuary-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-transform duration-200 group-hover:scale-105">
-                        <TopicIcon topicId={topic.id} className="h-6 w-6" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-display text-[15.5px] leading-snug font-semibold text-[var(--ink-primary)]">
-                          {topic.title}
-                        </p>
-                        <p className="mt-0.5 line-clamp-1 text-[13px] text-[var(--ink-secondary)]">
-                          {topic.subtitle}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
+                  {TOPIC_OPTIONS.map((topic) => {
+                    const isCasual = topic.id === 'casual';
+                    return (
+                      <button
+                        key={topic.id}
+                        type="button"
+                        onClick={() => handleSelectTopic(topic)}
+                        className={`glass-interactive group flex min-h-[88px] items-center gap-3.5 rounded-[20px] px-4 py-3.5 text-left transition-all duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                          isCasual
+                            ? 'sanctuary-elevated border-[var(--accent-border)] sm:col-span-2'
+                            : 'sanctuary-elevated'
+                        }`}
+                      >
+                        <span className="sanctuary-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-transform duration-200 group-hover:scale-105">
+                          <TopicIcon topicId={topic.id} className="h-6 w-6" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-[15.5px] leading-snug font-semibold text-[var(--ink-primary)]">
+                            {topic.title}
+                          </p>
+                          <p className="mt-0.5 line-clamp-1 text-[13px] text-[var(--ink-secondary)]">
+                            {topic.subtitle}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Warm Personal Comfort Phone (065-912-6024) + 1323 Mental Health Helpline Strip */}
@@ -955,14 +1072,16 @@ export default function App() {
 
                 <div className="mt-6 max-w-prose">
                   <h2 className="font-display text-[20px] leading-[1.58] font-semibold text-balance text-[var(--ink-primary)] sm:text-[23px]">
-                    “{personalizeName(selectedTopic.followUpQuestion, character.name)}”
+                    “{personalizeName(selectedTopic.followUpQuestion, character.name, userProfile)}”
                   </h2>
                 </div>
 
                 {/* Sub-feelings multi-select buttons */}
                 <div className="mt-6">
                   <p className="mb-3 text-[13px] font-medium text-[var(--ink-secondary)]">
-                    แตะเลือกความรู้สึกที่ตรงกับใจตอนนี้ได้เลย (เลือกได้มากกว่า 1 ข้อ หรือข้ามก็ได้นะ)
+                    {selectedTopic.id === 'casual'
+                      ? 'แตะเลือกเรื่องที่อยากชวนคุยได้เลย (เลือกได้มากกว่า 1 ข้อ หรือข้ามไปพิมพ์เองก็ได้นะ)'
+                      : 'แตะเลือกความรู้สึกที่ตรงกับใจตอนนี้ได้เลย (เลือกได้มากกว่า 1 ข้อ หรือข้ามก็ได้นะ)'}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {selectedTopic.subFeelings.map((feeling) => {
@@ -995,7 +1114,9 @@ export default function App() {
                   >
                     {selectedTopic.id === 'custom'
                       ? `พิมพ์เรื่องที่อยากระบายให้${character.name}ฟังได้เลย`
-                      : 'อยากพิมพ์เล่าเพิ่มเติมไหม (ไม่บังคับนะ)'}
+                      : selectedTopic.id === 'casual'
+                        ? `พิมพ์ชวน${character.name}คุยได้เลย (หรือกดเริ่มคุยเลยก็ได้)`
+                        : 'อยากพิมพ์เล่าเพิ่มเติมไหม (ไม่บังคับนะ)'}
                   </label>
                   <textarea
                     ref={customInputRef}
@@ -1003,14 +1124,14 @@ export default function App() {
                     rows={4}
                     value={initialNote}
                     onChange={(e) => setInitialNote(e.target.value)}
-                    placeholder={personalizeName(selectedTopic.placeholder, character.name)}
+                    placeholder={personalizeName(selectedTopic.placeholder, character.name, userProfile)}
                     className="prose-reading journal-ruled-paper sanctuary-subtle mt-2.5 w-full resize-none rounded-[18px] p-4 text-[var(--ink-primary)] placeholder-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
 
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-[12.5px] text-[var(--ink-muted)]">
-                    ข้อความของเธอเป็นส่วนตัวและไม่ถูกเปิดเผยให้ใครเห็น
+                    ข้อความของ{userCallName}เป็นส่วนตัวและไม่ถูกเปิดเผยให้ใครเห็น
                   </p>
                   <button
                     type="button"
@@ -1023,7 +1144,11 @@ export default function App() {
                     }
                     className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-[14px] font-semibold text-[var(--accent-fg)] shadow-sm transition-all hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
                   >
-                    <span>เล่าให้{character.name}ฟัง</span>
+                    <span>
+                      {selectedTopic.id === 'casual'
+                        ? `ชวน${character.name}คุยเลย`
+                        : `เล่าให้${character.name}ฟัง`}
+                    </span>
                     <SendPaperPlaneIcon className="h-4 w-4" />
                   </button>
                 </div>
@@ -1081,7 +1206,7 @@ export default function App() {
                         {isUser ? (
                           <div className="relative max-w-[90%] rounded-[20px] rounded-tr-[6px] border border-[var(--border-hairline)] bg-[var(--user-bubble-bg)] px-4 py-3.5 shadow-xs sm:max-w-[80%] sm:px-5 sm:py-4">
                             <div className="mb-1.5 flex items-center justify-between gap-4 text-[12px] font-medium text-[var(--ink-secondary)]">
-                              <span>เธอเขียนไว้ว่า</span>
+                              <span>{userCallName}เขียนไว้ว่า</span>
                               <span className="tabular-nums opacity-80">{msg.timestamp}</span>
                             </div>
                             <p className="prose-reading whitespace-pre-line text-[var(--ink-primary)]">
@@ -1094,7 +1219,9 @@ export default function App() {
                               <div className="flex items-center gap-2">
                                 <CharacterAvatarIcon characterId={msgChar.id} className="h-6 w-6" />
                                 <span className="font-display text-[14px] font-semibold text-[var(--accent)]">
-                                  จดหมายจาก{msgChar.name}
+                                  {selectedTopic?.id === 'casual'
+                                    ? `ข้อความจาก${msgChar.name}`
+                                    : `จดหมายจาก${msgChar.name}`}
                                 </span>
                               </div>
                               <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
@@ -1109,7 +1236,9 @@ export default function App() {
                             {msg.gentleStep && (
                               <div className="mt-4 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--step-tint-bg)] px-4 py-3.5">
                                 <p className="font-display text-[13px] font-semibold text-[var(--accent)]">
-                                  ก้าวเล็กๆ ที่ลองทำได้ตอนนี้
+                                  {selectedTopic?.id === 'casual'
+                                    ? 'ไอเดียเล็กๆ จากเพื่อน'
+                                    : 'ก้าวเล็กๆ ที่ลองทำได้ตอนนี้'}
                                 </p>
                                 <p className="prose-reading mt-1 max-w-prose text-[var(--ink-primary)]">
                                   {msg.gentleStep}
@@ -1127,7 +1256,7 @@ export default function App() {
                       <div className="sanctuary-subtle inline-flex items-center gap-2.5 rounded-[20px] rounded-tl-[6px] px-4 py-3 text-[14px] text-[var(--ink-secondary)]">
                         <CharacterAvatarIcon characterId={character.id} className="h-6 w-6" />
                         <span className="font-prose">
-                          {character.name}กำลังตั้งใจรับฟังและเขียนตอบเธอนะ...
+                          {character.name}กำลังตั้งใจฟังและพิมพ์ตอบ{userCallName}นะ...
                         </span>
                       </div>
                     </div>
@@ -1139,17 +1268,19 @@ export default function App() {
                 {/* Quick Gentle Replies & Composer */}
                 <div className="border-t border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-4 sm:px-7">
                   <div className="mb-3 flex flex-wrap gap-2">
-                    {QUICK_CHAT_REPLIES.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        disabled={isReplying}
-                        onClick={() => handleSendChatMessage(prompt)}
-                        className="sanctuary-subtle min-h-[38px] rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] disabled:opacity-50"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
+                    {(selectedTopic?.id === 'casual' ? CASUAL_QUICK_REPLIES : QUICK_CHAT_REPLIES).map(
+                      (prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          disabled={isReplying}
+                          onClick={() => handleSendChatMessage(prompt)}
+                          className="sanctuary-subtle min-h-[38px] rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)] disabled:opacity-50"
+                        >
+                          {prompt}
+                        </button>
+                      )
+                    )}
                   </div>
 
                   <form
@@ -1218,6 +1349,15 @@ export default function App() {
       </main>
 
       {/* Bottom Sheets & Modals + Persistent 2-Tab Music Player */}
+      <WelcomeProfileModal
+        isOpen={isProfileModalOpen}
+        initialProfile={userProfile}
+        characterId={character.id}
+        characterName={character.name}
+        onSave={handleSaveUserProfile}
+        onSkip={handleSkipUserProfile}
+      />
+
       <ThemeStudioModal
         isOpen={isThemeStudioOpen}
         config={themeConfig}
@@ -1236,7 +1376,11 @@ export default function App() {
         isOpen={isHugOpen}
         characterId={character.id}
         characterName={character.name}
-        message={character.hugMessages[hugMessageIndex % character.hugMessages.length]}
+        message={personalizeName(
+          character.hugMessages[hugMessageIndex % character.hugMessages.length],
+          character.name,
+          userProfile
+        )}
         hugCount={hugCount}
         onHugAgain={handleHugAgain}
         onClose={handleCloseHug}

@@ -37,12 +37,21 @@ export interface ThemeConfig {
 
 export type AmbientPreset = 'off' | 'lofi' | 'musicbox' | 'rain' | 'nightwind' | 'lofi-rain';
 
+export type UserGender = 'female' | 'male' | 'neutral';
+
+export interface UserProfile {
+  gender: UserGender;
+  nickname: string;
+  completed: boolean;
+}
+
 export type TopicId =
   | 'burnout'
   | 'heartbreak'
   | 'lonely'
   | 'anxious'
   | 'unexplained'
+  | 'casual'
   | 'custom';
 
 export interface CharacterProfile {
