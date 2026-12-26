@@ -272,11 +272,6 @@ function CloudSvg({
         </radialGradient>
       </defs>
 
-      <StorybookFloatingAccents
-        showHearts={isHugging || isPetting || isSipping}
-        showSparkles={isCheering || emotion === 'greeting' || isDrifting}
-      />
-
       {/* Signature floating soft peach heart */}
       <path
         d="M196 76C196 71.2 190.2 68.5 187.5 72.8C184.8 68.5 179 71.2 179 76C179 81.6 187.5 87 187.5 87C187.5 87 196 81.6 196 76Z"
@@ -462,11 +457,6 @@ function BirdSvg({
           <stop offset="100%" stopColor="#F29E91" stopOpacity="0" />
         </radialGradient>
       </defs>
-
-      <StorybookFloatingAccents
-        showHearts={isHugging || isPetting}
-        showSparkles={isCheering || emotion === 'greeting'}
-      />
 
       {/* Floating musical notes when chirping */}
       {isChirping && (
@@ -659,11 +649,6 @@ function HamsterSvg({
         </radialGradient>
       </defs>
 
-      <StorybookFloatingAccents
-        showHearts={isHugging || isPetting}
-        showSparkles={isCheering || emotion === 'greeting'}
-      />
-
       {/* Playful crumb / munching motion marks when rapidly eating sunflower seed */}
       {isMunching && (
         <g className="pointer-events-none">
@@ -846,11 +831,6 @@ function DogSvg({
         </radialGradient>
       </defs>
 
-      <StorybookFloatingAccents
-        showHearts={isHugging || isPetting}
-        showSparkles={isCheering || emotion === 'greeting'}
-      />
-
       {/* SVG Sound Wave Arcs bursting outward when barking! */}
       {isBarking && (
         <g className="animate-sound-wave pointer-events-none" transform="translate(184, 96)">
@@ -1024,28 +1004,60 @@ export function CompanionMascot({
           ? 'scale-94'
           : 'scale-100';
 
+  const showFloatingHearts =
+    emotion === 'hugging' ||
+    emotion === 'petting' ||
+    (characterId === 'cloud' && action === 'sipping');
+  const showFloatingSparkles =
+    emotion === 'cheering' ||
+    emotion === 'greeting' ||
+    (characterId === 'cloud' && (action === 'walking' || action === 'flying'));
+
   const svgContent = (
-    <svg
-      viewBox="0 0 240 230"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-full w-full drop-shadow-[0_6px_12px_rgba(30,26,22,0.14)]"
-      style={{
-        transform: facing === 'left' ? 'scaleX(-1)' : 'scaleX(1)',
-        transition: 'transform 260ms cubic-bezier(0.16, 1, 0.3, 1)',
-      }}
-      aria-hidden="true"
-    >
-      {characterId === 'bird' ? (
-        <BirdSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
-      ) : characterId === 'hamster' ? (
-        <HamsterSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
-      ) : characterId === 'dog' ? (
-        <DogSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
-      ) : (
-        <CloudSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
+    <div className="relative h-full w-full">
+      {/* Dedicated facing flip layer — only flips the character body, never hearts/sparkles or text */}
+      <div
+        className="h-full w-full"
+        style={{
+          transform: facing === 'left' ? 'scaleX(-1)' : 'scaleX(1)',
+          transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      >
+        <svg
+          viewBox="0 0 240 230"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="h-full w-full drop-shadow-[0_6px_12px_rgba(30,26,22,0.14)]"
+          aria-hidden="true"
+        >
+          {characterId === 'bird' ? (
+            <BirdSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
+          ) : characterId === 'hamster' ? (
+            <HamsterSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
+          ) : characterId === 'dog' ? (
+            <DogSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
+          ) : (
+            <CloudSvg emotion={emotion} action={action} isThinking={isThinking} hideGroundShadow={hideGroundShadow} />
+          )}
+        </svg>
+      </div>
+
+      {/* Upright floating hearts & sparkles overlay — strictly outside the scaleX facing layer */}
+      {(showFloatingHearts || showFloatingSparkles) && (
+        <svg
+          viewBox="0 0 240 230"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          <StorybookFloatingAccents
+            showHearts={showFloatingHearts}
+            showSparkles={showFloatingSparkles}
+          />
+        </svg>
       )}
-    </svg>
+    </div>
   );
 
   if (interactive && onPet) {

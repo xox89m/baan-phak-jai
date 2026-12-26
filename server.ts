@@ -1126,6 +1126,10 @@ async function startServer() {
   if (fs.existsSync(publicThemesDir)) {
     app.use('/themes', express.static(publicThemesDir, { maxAge: '7d' }));
   }
+  const publicSoundsDir = path.resolve(__dirname, 'public', 'sounds');
+  if (fs.existsSync(publicSoundsDir)) {
+    app.use('/sounds', express.static(publicSoundsDir, { maxAge: '7d' }));
+  }
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

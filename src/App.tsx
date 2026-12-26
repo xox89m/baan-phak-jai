@@ -285,11 +285,18 @@ export default function App() {
   const [chatInput, setChatInput] = useState('');
   const [isReplying, setIsReplying] = useState(false);
 
-  // Thai Voice-to-Text (Web Speech API) state
+  // Thai Voice-to-Text (Web Speech API) state — kept in refs so React re-renders never stop the mic
   const [isVoiceListening, setIsVoiceListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const userWantsListeningRef = useRef<boolean>(false);
+  const voiceFatalErrorRef = useRef<boolean>(false);
+  const voiceRestartTimerRef = useRef<number | null>(null);
   const voiceBaseInputRef = useRef<string>('');
+  const voiceFinalTranscriptRef = useRef<string>('');
+  const voiceSessionFinalRef = useRef<string>('');
+  const chatInputValueRef = useRef<string>('');
+  chatInputValueRef.current = chatInput;
   const voiceNoticeTimerRef = useRef<number | null>(null);
 
   // Mobile collapsible companion stage state
@@ -679,9 +686,11 @@ export default function App() {
   // Clean up audio, speech recognition, and timers on unmount
   useEffect(() => {
     return () => {
+      userWantsListeningRef.current = false;
       if (petTimerRef.current) window.clearTimeout(petTimerRef.current);
       if (themeSyncTimerRef.current) window.clearTimeout(themeSyncTimerRef.current);
       if (voiceNoticeTimerRef.current) window.clearTimeout(voiceNoticeTimerRef.current);
+      if (voiceRestartTimerRef.current) window.clearTimeout(voiceRestartTimerRef.current);
       try {
         speechRecognitionRef.current?.abort();
       } catch {
@@ -990,19 +999,24 @@ export default function App() {
   }, []);
 
   const stopVoiceInput = useCallback(() => {
+    userWantsListeningRef.current = false;
+    if (voiceRestartTimerRef.current !== null) {
+      window.clearTimeout(voiceRestartTimerRef.current);
+      voiceRestartTimerRef.current = null;
+    }
+    voiceSessionFinalRef.current = '';
     if (speechRecognitionRef.current) {
       try {
         speechRecognitionRef.current.stop();
       } catch {
         // ignore
       }
-      speechRecognitionRef.current = null;
     }
     setIsVoiceListening(false);
   }, []);
 
   const handleToggleVoiceInput = useCallback(() => {
-    if (isVoiceListening) {
+    if (userWantsListeningRef.current || isVoiceListening) {
       stopVoiceInput();
       return;
     }
@@ -1018,64 +1032,149 @@ export default function App() {
       return;
     }
 
-    try {
+    const ensureRecognition = (): BrowserSpeechRecognition => {
+      if (speechRecognitionRef.current) {
+        return speechRecognitionRef.current;
+      }
+
       const recognition = new SpeechCtor();
       recognition.lang = 'th-TH';
       recognition.interimResults = true;
-      recognition.continuous = false;
+      recognition.continuous = true;
       recognition.maxAlternatives = 1;
 
-      voiceBaseInputRef.current = chatInput.trim();
-
       recognition.onstart = () => {
+        if (!userWantsListeningRef.current) return;
         setIsVoiceListening(true);
         setVoiceNotice(null);
       };
 
       recognition.onresult = (event) => {
-        let transcript = '';
+        if (!userWantsListeningRef.current) return;
+        const finalizedPieces: string[] = [];
+        const interimPieces: string[] = [];
+
         for (let i = 0; i < event.results.length; i += 1) {
-          const piece = event.results[i]?.[0]?.transcript ?? '';
-          transcript += piece;
+          const result = event.results[i];
+          const text = (result?.[0]?.transcript ?? '').trim();
+          if (!text) continue;
+          if (result.isFinal) {
+            finalizedPieces.push(text);
+          } else {
+            interimPieces.push(text);
+          }
         }
-        const cleaned = transcript.trim();
-        const base = voiceBaseInputRef.current;
-        if (cleaned) {
-          setChatInput(base ? `${base} ${cleaned}` : cleaned);
-        }
+
+        const sessionFinal = finalizedPieces.join(' ').trim();
+        const sessionInterim = interimPieces.join(' ').trim();
+        voiceSessionFinalRef.current = sessionFinal;
+
+        const combined = [
+          voiceBaseInputRef.current,
+          voiceFinalTranscriptRef.current,
+          sessionFinal,
+          sessionInterim,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+
+        setChatInput(combined);
       };
 
       recognition.onerror = (event) => {
-        setIsVoiceListening(false);
-        speechRecognitionRef.current = null;
-        if (event.error === 'aborted') return;
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          showTempVoiceNotice('ยังไม่ได้อนุญาตใช้ไมโครโฟน ลองเปิดสิทธิ์ไมค์ที่แถบเบราว์เซอร์นะ');
-        } else if (event.error === 'no-speech') {
-          showTempVoiceNotice('ยังไม่ได้ยินเสียงพูด ลองกดไมค์แล้วพูดใหม่อีกครั้งนะ');
-        } else {
-          showTempVoiceNotice('ระบบรับเสียงขัดข้องชั่วคราว ลองพิมพ์หรือกดไมค์ใหม่อีกครั้งนะ');
+        const errCode = event.error ?? '';
+        if (errCode === 'aborted') return;
+
+        // Fatal microphone / permission errors stop auto-restart immediately
+        if (
+          errCode === 'not-allowed' ||
+          errCode === 'service-not-allowed' ||
+          errCode === 'audio-capture'
+        ) {
+          voiceFatalErrorRef.current = true;
+          userWantsListeningRef.current = false;
+          if (voiceRestartTimerRef.current !== null) {
+            window.clearTimeout(voiceRestartTimerRef.current);
+            voiceRestartTimerRef.current = null;
+          }
+          setIsVoiceListening(false);
+          if (errCode === 'audio-capture') {
+            showTempVoiceNotice('ไม่พบไมโครโฟนที่ใช้งานได้ ลองตรวจสอบอุปกรณ์เสียงนะ');
+          } else {
+            showTempVoiceNotice('ยังไม่ได้อนุญาตใช้ไมโครโฟน ลองเปิดสิทธิ์ไมค์ที่แถบเบราว์เซอร์นะ');
+          }
+          return;
+        }
+
+        // Non-fatal errors (e.g. 'no-speech') let onend silently restart while user wants to keep listening
+        if (errCode === 'network') {
+          showTempVoiceNotice('สัญญาณเน็ตสะดุดชั่วคราว กำลังเชื่อมไมโครโฟนให้อีกครั้งนะ');
         }
       };
 
       recognition.onend = () => {
+        // Commit any finalized sentences from the ending session so restart never loses or duplicates text
+        if (voiceSessionFinalRef.current) {
+          voiceFinalTranscriptRef.current = [
+            voiceFinalTranscriptRef.current,
+            voiceSessionFinalRef.current,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+          voiceSessionFinalRef.current = '';
+        }
+
+        if (userWantsListeningRef.current && !voiceFatalErrorRef.current) {
+          if (voiceRestartTimerRef.current !== null) {
+            window.clearTimeout(voiceRestartTimerRef.current);
+          }
+          voiceRestartTimerRef.current = window.setTimeout(() => {
+            voiceRestartTimerRef.current = null;
+            if (!userWantsListeningRef.current || voiceFatalErrorRef.current) return;
+            try {
+              speechRecognitionRef.current?.start();
+            } catch {
+              // If start threw InvalidStateError because it's already active, keep listening
+            }
+          }, 180);
+          return;
+        }
+
         setIsVoiceListening(false);
-        speechRecognitionRef.current = null;
         chatInputRef.current?.focus();
       };
 
       speechRecognitionRef.current = recognition;
+      return recognition;
+    };
+
+    try {
+      const recognition = ensureRecognition();
+      if (voiceRestartTimerRef.current !== null) {
+        window.clearTimeout(voiceRestartTimerRef.current);
+        voiceRestartTimerRef.current = null;
+      }
+      voiceFatalErrorRef.current = false;
+      userWantsListeningRef.current = true;
+      voiceBaseInputRef.current = chatInputValueRef.current.trim();
+      voiceFinalTranscriptRef.current = '';
+      voiceSessionFinalRef.current = '';
+      setVoiceNotice(null);
+      setIsVoiceListening(true);
       recognition.start();
     } catch {
+      userWantsListeningRef.current = false;
       setIsVoiceListening(false);
-      speechRecognitionRef.current = null;
       showTempVoiceNotice('ไม่สามารถเปิดไมโครโฟนได้ในขณะนี้ ลองตรวจสอบสิทธิ์เบราว์เซอร์นะ');
     }
-  }, [chatInput, isVoiceListening, showTempVoiceNotice, stopVoiceInput]);
+  }, [isVoiceListening, showTempVoiceNotice, stopVoiceInput]);
 
   // Core Chat Request with Live Admin Takeover Bypass & Long-Term AI Memory Injection
   const handleSendChatMessage = async (overrideText?: string, starterTopicId?: TopicId) => {
-    if (isVoiceListening) {
+    if (userWantsListeningRef.current || isVoiceListening) {
       stopVoiceInput();
     }
     const text = (overrideText ?? chatInput).trim();

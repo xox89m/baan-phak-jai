@@ -389,23 +389,23 @@
 
 /* Walking / scampering / hopping cycles */
 @keyframes walk-bob {
-  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-  50% { transform: translateY(-4.5px) rotate(1.8deg); }
+  0%, 100% { transform: translateY(0px) rotate(-1.1deg); }
+  50% { transform: translateY(-3px) rotate(1.1deg); }
 }
 
 @keyframes paw-step-a {
   0%, 100% { transform: translate(0px, 0px); }
-  50% { transform: translate(4px, -4.5px); }
+  50% { transform: translate(3.5px, -3px); }
 }
 
 @keyframes paw-step-b {
-  0%, 100% { transform: translate(4px, -4.5px); }
+  0%, 100% { transform: translate(3.5px, -3px); }
   50% { transform: translate(0px, 0px); }
 }
 
 @keyframes hamster-scurry {
-  0%, 100% { transform: translateY(0px) rotate(-2.2deg) scale(1.02, 0.98); }
-  50% { transform: translateY(-3.5px) rotate(2.2deg) scale(0.98, 1.03); }
+  0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1.015, 0.985); }
+  50% { transform: translateY(-2.5px) rotate(2deg) scale(0.985, 1.02); }
 }
 
 @keyframes rapid-munch {
@@ -450,8 +450,8 @@
 
 @keyframes bird-hop {
   0%, 100% { transform: translateY(0px) scale(1, 1); }
-  35% { transform: translateY(3px) scale(1.06, 0.93); }
-  65% { transform: translateY(-10px) scale(0.96, 1.05); }
+  35% { transform: translateY(1.5px) scale(1.04, 0.96); }
+  65% { transform: translateY(-7px) scale(0.97, 1.03); }
 }
 
 @keyframes tuft-bounce {

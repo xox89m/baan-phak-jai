@@ -745,40 +745,26 @@ export const CHAT_STARTER_CHIPS: ChatStarterChip[] = [
   },
 ];
 
+export const DEFAULT_NEW_CHAT_GREETING =
+  'หวัดดดีีดีดีดีีดีดี  คุยกันได้น้าา เล่าได้ทุกเรื่องเลย วันนี้ทำไรมาอ่ะะ';
+
 export function buildWelcomeChatMessage(
   characterId: CharacterId,
-  profile: UserProfile,
-  memories: UserMemory[],
-  lastSummary: string,
-  customNames?: Partial<CompanionNames>
+  _profile: UserProfile,
+  _memories: UserMemory[],
+  _lastSummary: string,
+  _customNames?: Partial<CompanionNames>
 ): ChatMessage {
-  const char = getCharacterProfile(characterId);
-  const displayName = getCompanionDisplayName(characterId, customNames);
-  const callName = getUserCallName(profile);
   const now = Date.now();
   const timestamp = new Date(now).toLocaleTimeString('th-TH', {
     hour: '2-digit',
     minute: '2-digit',
   });
 
-  const cleanSummary = lastSummary.trim();
-  const topMemory = memories[0]?.fact?.trim() ?? '';
-  const nickSuffix = profile.nickname.trim() ? ` ${profile.nickname.trim()}` : '';
-
-  let content: string;
-  if (cleanSummary) {
-    content = `ยินดีต้อนรับกลับมานะ${nickSuffix} ${displayName}ยังจำเรื่อง "${cleanSummary}" ได้อยู่เลย\nวันนี้เป็นยังไงบ้าง เล่าให้ฟังได้เสมอนะ`;
-  } else if (topMemory) {
-    content = `ดีใจที่แวะกลับมาคุยกันอีกนะ${nickSuffix} (${topMemory})\nวันนี้มีเรื่องอะไรอยากเล่า พิมพ์คุยกับ${displayName}ได้เลยนะ`;
-  } else {
-    const baseGreeting = personalizeName(char.greetingLine, displayName, profile, char.name);
-    content = `${baseGreeting}\nอยากระบายเรื่องเหนื่อยใจ หรือแค่ชวนคุยเล่นก็พิมพ์มาได้เลยนะ ${callName}`;
-  }
-
   return {
     id: `welcome-${now}`,
     role: 'assistant',
-    content,
+    content: DEFAULT_NEW_CHAT_GREETING,
     emotion: 'greeting',
     characterId,
     timestamp,
