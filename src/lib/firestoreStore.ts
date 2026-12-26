@@ -7,6 +7,8 @@ import {
   getDoc,
   getDocs,
   limit,
+  limitToLast,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -14,11 +16,15 @@ import {
   Timestamp,
   updateDoc,
   writeBatch,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import type {
+  AdminUserRoom,
   CharacterId,
   ChatMessage,
+  ChatMode,
   MemoryCategory,
+  MessageSenderType,
   NewMemoryDraft,
   NongMekEmotion,
   ThemeConfig,
@@ -26,7 +32,48 @@ import type {
   UserMemory,
   UserProfile,
 } from '../types';
-import { db } from './firebase';
+import { auth, db } from './firebase';
+
+export enum FirestoreOperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+interface FirestoreErrorInfo {
+  error: string;
+  operationType: FirestoreOperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+  };
+}
+
+export function logFirestoreError(
+  error: unknown,
+  operationType: FirestoreOperationType,
+  path: string | null
+): FirestoreErrorInfo {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    authInfo: {
+      userId: auth.currentUser?.uid ?? null,
+      email: auth.currentUser?.email ?? null,
+      emailVerified: auth.currentUser?.emailVerified ?? null,
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
+    },
+  };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  return errInfo;
+}
 
 /* ============================================================================
    GUEST LOCAL STORAGE KEYS
@@ -115,6 +162,40 @@ function sanitizeNickname(val: unknown): string {
 function sanitizeLastSummary(val: unknown): string {
   if (typeof val !== 'string') return '';
   return val.trim().slice(0, 600);
+}
+
+export function sanitizeChatMode(val: unknown): ChatMode {
+  return val === 'admin' ? 'admin' : 'ai';
+}
+
+export function sanitizeSenderType(val: unknown, role: 'user' | 'assistant'): MessageSenderType {
+  if (val === 'admin' || val === 'ai' || val === 'user') return val;
+  return role === 'user' ? 'user' : 'ai';
+}
+
+function mapDocToChatMessage(id: string, data: Record<string, unknown>): ChatMessage {
+  const role: 'user' | 'assistant' = data.role === 'user' ? 'user' : 'assistant';
+  const createdMs = toMillis(data.createdAt);
+  const senderType = sanitizeSenderType(data.senderType, role);
+  const senderName =
+    typeof data.senderName === 'string' && data.senderName.trim().length > 0
+      ? data.senderName.trim().slice(0, 60)
+      : null;
+
+  return {
+    id,
+    role,
+    content: typeof data.text === 'string' ? data.text : '',
+    gentleStep:
+      typeof data.gentleStep === 'string' && data.gentleStep.trim() ? data.gentleStep : undefined,
+    characterId: sanitizeNullableCompanionId(data.companionId) ?? undefined,
+    emotion: sanitizeNullableEmotion(data.emotion) ?? undefined,
+    topic: typeof data.topic === 'string' ? data.topic : null,
+    senderType,
+    senderName,
+    timestamp: formatThaiTime(createdMs),
+    createdAtMs: createdMs,
+  };
 }
 
 export function sanitizeThemeConfigForFirestore(
@@ -310,6 +391,7 @@ export function saveGuestSummary(summary: string): void {
 export interface CloudUserSnapshot {
   profile: UserProfile;
   companionId: CharacterId;
+  chatMode: ChatMode;
   lastSummary: string;
   themeConfig?: Partial<ThemeConfig>;
   messages: ChatMessage[];
@@ -345,6 +427,7 @@ export async function syncAndMigrateUserOnLogin(params: {
 
   let resolvedProfile: UserProfile;
   let resolvedCompanionId: CharacterId = sanitizeCompanionId(localCompanionId);
+  let resolvedChatMode: ChatMode = 'ai';
   let resolvedSummary = sanitizeLastSummary(guestSummary);
   let resolvedThemeConfig: Partial<ThemeConfig> | undefined;
   let isNewCloudUser = false;
@@ -381,6 +464,7 @@ export async function syncAndMigrateUserOnLogin(params: {
     const cloudNickname = sanitizeNickname(data.nickname);
     const cloudCompanion = sanitizeCompanionId(data.companionId);
     const cloudSummary = sanitizeLastSummary(data.lastSummary);
+    resolvedChatMode = sanitizeChatMode(data.chatMode);
 
     resolvedCompanionId = cloudCompanion;
     resolvedSummary = cloudSummary || sanitizeLastSummary(guestSummary);
@@ -394,7 +478,7 @@ export async function syncAndMigrateUserOnLogin(params: {
       resolvedThemeConfig = data.themeConfig as Partial<ThemeConfig>;
     }
 
-    // UPDATE /users/{uid}: NEVER send uid or createdAt!
+    // UPDATE /users/{uid}: NEVER send uid, createdAt, or chatMode!
     const updatePayload: Record<string, unknown> = {
       displayName: sanitizeNullableString(user.displayName, 100),
       email: sanitizeNullableString(user.email, 200),
@@ -412,26 +496,14 @@ export async function syncAndMigrateUserOnLogin(params: {
     await updateDoc(userRef, updatePayload);
   }
 
-  // Load existing Cloud messages (ordered asc, up to 80)
+  // Load existing Cloud messages (ordered asc, latest 80)
   const messagesCol = collection(db, 'users', user.uid, 'messages');
-  const msgQuery = query(messagesCol, orderBy('createdAt', 'asc'), limit(80));
+  const msgQuery = query(messagesCol, orderBy('createdAt', 'asc'), limitToLast(80));
   const msgSnap = await getDocs(msgQuery);
 
-  const cloudMessages: ChatMessage[] = msgSnap.docs.map((d) => {
-    const data = d.data() as Record<string, unknown>;
-    const createdMs = toMillis(data.createdAt);
-    return {
-      id: d.id,
-      role: data.role === 'user' ? 'user' : 'assistant',
-      content: typeof data.text === 'string' ? data.text : '',
-      gentleStep: typeof data.gentleStep === 'string' && data.gentleStep ? data.gentleStep : undefined,
-      characterId: sanitizeNullableCompanionId(data.companionId) ?? undefined,
-      emotion: sanitizeNullableEmotion(data.emotion) ?? undefined,
-      topic: typeof data.topic === 'string' ? data.topic : null,
-      timestamp: formatThaiTime(createdMs),
-      createdAtMs: createdMs,
-    };
-  });
+  const cloudMessages: ChatMessage[] = msgSnap.docs.map((d) =>
+    mapDocToChatMessage(d.id, d.data() as Record<string, unknown>)
+  );
 
   // Load existing Cloud memories
   const memoriesCol = collection(db, 'users', user.uid, 'memories');
@@ -504,6 +576,7 @@ export async function syncAndMigrateUserOnLogin(params: {
   return {
     profile: resolvedProfile,
     companionId: resolvedCompanionId,
+    chatMode: resolvedChatMode,
     lastSummary: resolvedSummary,
     themeConfig: resolvedThemeConfig,
     messages: mergedMessages,
@@ -550,7 +623,27 @@ export async function updateCloudUserFields(
 }
 
 /**
+ * Owner updates /users/{uid} preview metadata when sending a message.
+ * NEVER sends uid, createdAt, or chatMode!
+ */
+export async function markOwnerUserMessageSent(uid: string, text: string): Promise<void> {
+  const userRef = doc(db, 'users', uid);
+  const preview = text.trim().slice(0, 180);
+  try {
+    await updateDoc(userRef, {
+      lastMessagePreview: preview,
+      lastMessageAt: serverTimestamp(),
+      hasUnreadForAdmin: true,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.UPDATE, `users/${uid}`);
+  }
+}
+
+/**
  * Append-only write to /users/{uid}/messages/{messageId} using addDoc ONLY.
+ * Strictly matches Firestore Rules (including senderType & senderName).
  */
 export async function appendCloudMessage(
   uid: string,
@@ -559,36 +652,46 @@ export async function appendCloudMessage(
   const cleanText = msg.content.trim().slice(0, 3000);
   if (!cleanText) return null;
 
-  const role = msg.role === 'user' ? 'user' : 'assistant';
-  const gentleStep = sanitizeNullableString(msg.gentleStep, 600);
+  const role: 'user' | 'assistant' = msg.role === 'user' ? 'user' : 'assistant';
+  const gentleStep = role === 'user' ? null : sanitizeNullableString(msg.gentleStep, 600);
   const companionId = sanitizeNullableCompanionId(msg.characterId);
-  const emotion = sanitizeNullableEmotion(msg.emotion);
+  const emotion = role === 'user' ? null : sanitizeNullableEmotion(msg.emotion);
   const topic = sanitizeNullableString(msg.topic, 60);
+  const senderType: MessageSenderType = role === 'user' ? 'user' : 'ai';
 
   const messagesCol = collection(db, 'users', uid, 'messages');
-  const docRef = await addDoc(messagesCol, {
-    role,
-    text: cleanText,
-    createdAt: serverTimestamp(),
-    gentleStep,
-    companionId,
-    emotion,
-    topic,
-  });
+  try {
+    const docRef = await addDoc(messagesCol, {
+      role,
+      text: cleanText,
+      createdAt: serverTimestamp(),
+      gentleStep,
+      companionId,
+      emotion,
+      topic,
+      senderType,
+      senderName: null,
+    });
 
-  const nowMs = Date.now();
-  return {
-    id: docRef.id,
-    role,
-    content: cleanText,
-    gentleStep: gentleStep ?? undefined,
-    characterId: companionId ?? undefined,
-    emotion: emotion ?? undefined,
-    topic,
-    rememberedFacts: msg.rememberedFacts,
-    timestamp: msg.timestamp || formatThaiTime(nowMs),
-    createdAtMs: nowMs,
-  };
+    const nowMs = Date.now();
+    return {
+      id: docRef.id,
+      role,
+      content: cleanText,
+      gentleStep: gentleStep ?? undefined,
+      characterId: companionId ?? undefined,
+      emotion: emotion ?? undefined,
+      topic,
+      senderType,
+      senderName: null,
+      rememberedFacts: msg.rememberedFacts,
+      timestamp: msg.timestamp || formatThaiTime(nowMs),
+      createdAtMs: nowMs,
+    };
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.CREATE, `users/${uid}/messages`);
+    throw error;
+  }
 }
 
 /**
@@ -662,5 +765,220 @@ export async function clearAllCloudMemories(uid: string): Promise<void> {
     const batch = writeBatch(db);
     docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
     await batch.commit();
+  }
+}
+
+/* ============================================================================
+   REAL-TIME LISTENERS (USER LIVE SYNC & ADMIN LIVE TAKEOVER)
+   ============================================================================ */
+
+export interface LiveUserDocState {
+  chatMode: ChatMode;
+  lastSummary: string;
+}
+
+/**
+ * Live listener on /users/{uid} so the user immediately knows when Admin toggles chatMode.
+ */
+export function subscribeToUserDoc(
+  uid: string,
+  onUpdate: (state: LiveUserDocState) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  const userRef = doc(db, 'users', uid);
+  return onSnapshot(
+    userRef,
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as Record<string, unknown>;
+      onUpdate({
+        chatMode: sanitizeChatMode(data.chatMode),
+        lastSummary: sanitizeLastSummary(data.lastSummary),
+      });
+    },
+    (error) => {
+      logFirestoreError(error, FirestoreOperationType.GET, `users/${uid}`);
+      onError?.(error);
+    }
+  );
+}
+
+/**
+ * Live listener on /users/{uid}/messages (latest 80 messages in chronological order).
+ */
+export function subscribeToUserMessages(
+  uid: string,
+  onMessages: (messages: ChatMessage[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  const messagesCol = collection(db, 'users', uid, 'messages');
+  const q = query(messagesCol, orderBy('createdAt', 'asc'), limitToLast(80));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapDocToChatMessage(d.id, d.data() as Record<string, unknown>))
+        .filter((m) => m.content.trim().length > 0);
+      onMessages(list);
+    },
+    (error) => {
+      logFirestoreError(error, FirestoreOperationType.LIST, `users/${uid}/messages`);
+      onError?.(error);
+    }
+  );
+}
+
+/**
+ * Admin-only real-time listener on collection(db, 'users') ordered by updatedAt desc.
+ */
+export function subscribeToAdminUsers(
+  onUsers: (rooms: AdminUserRoom[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  const usersCol = collection(db, 'users');
+  const q = query(usersCol, orderBy('updatedAt', 'desc'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const rooms: AdminUserRoom[] = snap.docs.map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        return {
+          uid: d.id,
+          displayName: sanitizeNullableString(data.displayName, 100),
+          email: sanitizeNullableString(data.email, 200),
+          photoURL: sanitizeHttpsPhotoURL(data.photoURL),
+          nickname: sanitizeNickname(data.nickname),
+          gender: sanitizeGender(data.gender),
+          companionId: sanitizeCompanionId(data.companionId),
+          chatMode: sanitizeChatMode(data.chatMode),
+          hasUnreadForAdmin: Boolean(data.hasUnreadForAdmin),
+          lastMessagePreview:
+            typeof data.lastMessagePreview === 'string'
+              ? data.lastMessagePreview.trim().slice(0, 180)
+              : '',
+          lastMessageAtMs: data.lastMessageAt ? toMillis(data.lastMessageAt) : 0,
+          updatedAtMs: data.updatedAt ? toMillis(data.updatedAt) : 0,
+          lastSummary: sanitizeLastSummary(data.lastSummary),
+        };
+      });
+      onUsers(rooms);
+    },
+    (error) => {
+      logFirestoreError(error, FirestoreOperationType.LIST, 'users');
+      onError?.(error);
+    }
+  );
+}
+
+/**
+ * Admin-only real-time listener on a selected user's memories subcollection.
+ */
+export function subscribeToAdminUserMemories(
+  targetUid: string,
+  onMemories: (memories: UserMemory[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  const memCol = collection(db, 'users', targetUid, 'memories');
+  const q = query(memCol, orderBy('updatedAt', 'desc'), limit(60));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: UserMemory[] = snap.docs.map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        return {
+          id: d.id,
+          fact: typeof data.fact === 'string' ? data.fact : '',
+          category: sanitizeMemoryCategory(data.category),
+          importance: sanitizeImportance(data.importance),
+          createdAt: toMillis(data.createdAt),
+          updatedAt: toMillis(data.updatedAt),
+        };
+      });
+      list.sort((a, b) => {
+        if (b.importance !== a.importance) return b.importance - a.importance;
+        return (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
+      });
+      onMemories(list);
+    },
+    (error) => {
+      logFirestoreError(error, FirestoreOperationType.LIST, `users/${targetUid}/memories`);
+      onError?.(error);
+    }
+  );
+}
+
+/**
+ * Admin-only: toggle chatMode ('ai' | 'admin') sending ONLY allowed admin update keys.
+ */
+export async function adminSetChatMode(targetUid: string, nextMode: ChatMode): Promise<void> {
+  const userRef = doc(db, 'users', targetUid);
+  try {
+    await updateDoc(userRef, {
+      chatMode: nextMode,
+      hasUnreadForAdmin: false,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.UPDATE, `users/${targetUid}`);
+    throw error;
+  }
+}
+
+/**
+ * Admin-only: mark user room as read sending ONLY allowed admin update keys.
+ */
+export async function adminMarkUserRead(targetUid: string): Promise<void> {
+  const userRef = doc(db, 'users', targetUid);
+  try {
+    await updateDoc(userRef, {
+      hasUnreadForAdmin: false,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.UPDATE, `users/${targetUid}`);
+  }
+}
+
+/**
+ * Admin-only: send a live message to /users/{targetUid}/messages and update allowed preview fields.
+ */
+export async function adminSendMessage(params: {
+  targetUid: string;
+  text: string;
+  companionId: CharacterId;
+  persona: 'owner' | 'companion';
+}): Promise<void> {
+  const trimmed = params.text.trim().slice(0, 3000);
+  if (!trimmed) return;
+
+  const messagesCol = collection(db, 'users', params.targetUid, 'messages');
+  try {
+    await addDoc(messagesCol, {
+      role: 'assistant',
+      text: trimmed,
+      createdAt: serverTimestamp(),
+      gentleStep: null,
+      companionId: sanitizeCompanionId(params.companionId),
+      emotion: 'hugging',
+      topic: null,
+      senderType: 'admin',
+      senderName: params.persona === 'owner' ? 'เจ้าของบ้านพักใจ' : null,
+    });
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.CREATE, `users/${params.targetUid}/messages`);
+    throw error;
+  }
+
+  const userRef = doc(db, 'users', params.targetUid);
+  try {
+    await updateDoc(userRef, {
+      lastMessagePreview: trimmed.slice(0, 180),
+      lastMessageAt: serverTimestamp(),
+      hasUnreadForAdmin: false,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.UPDATE, `users/${params.targetUid}`);
+    throw error;
   }
 }

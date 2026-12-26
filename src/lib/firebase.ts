@@ -75,6 +75,12 @@ export async function signOutAccount(): Promise<void> {
   await signOut(auth);
 }
 
+export const ADMIN_EMAIL = 'xox89m97@gmail.com';
+
+export function isAdminUser(user: User | null | undefined): boolean {
+  return Boolean(user && user.email === ADMIN_EMAIL && user.emailVerified === true);
+}
+
 export function subscribeToAuth(callback: (user: User | null) => void): () => void {
   return onAuthStateChanged(auth, callback);
 }

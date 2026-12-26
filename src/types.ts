@@ -99,6 +99,10 @@ export interface NewMemoryDraft {
   importance: number;
 }
 
+export type ChatMode = 'ai' | 'admin';
+
+export type MessageSenderType = 'user' | 'ai' | 'admin';
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -107,9 +111,27 @@ export interface ChatMessage {
   emotion?: NongMekEmotion;
   characterId?: CharacterId;
   topic?: string | null;
+  senderType?: MessageSenderType;
+  senderName?: string | null;
   rememberedFacts?: string[];
   timestamp: string;
   createdAtMs?: number;
+}
+
+export interface AdminUserRoom {
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  photoURL: string | null;
+  nickname: string;
+  gender: UserGender;
+  companionId: CharacterId;
+  chatMode: ChatMode;
+  hasUnreadForAdmin: boolean;
+  lastMessagePreview: string;
+  lastMessageAtMs: number;
+  updatedAtMs: number;
+  lastSummary: string;
 }
 
 export interface EncouragementCard {

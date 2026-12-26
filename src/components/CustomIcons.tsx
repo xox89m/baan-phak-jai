@@ -812,6 +812,25 @@ export function PlusAddIcon({ className = 'h-4 w-4', ...props }: IconProps) {
   );
 }
 
+export function AdminCareIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M12 3.2L19 6.2V11.8C19 16.3 15.9 19.6 12 20.9C8.1 19.6 5 16.3 5 11.8V6.2L12 3.2Z"
+        fill="currentColor"
+        fillOpacity="0.12"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 15.2C12 15.2 8.7 13.1 8.7 10.7C8.7 9.5 9.6 8.7 10.6 8.7C11.3 8.7 11.8 9.1 12 9.6C12.2 9.1 12.7 8.7 13.4 8.7C14.4 8.7 15.3 9.5 15.3 10.7C15.3 13.1 12 15.2 12 15.2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 
 /* ============================================================================
    MINI CHARACTER STAMP PORTRAITS (Matching Figma Storybook Characters 100%)

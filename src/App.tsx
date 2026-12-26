@@ -1,10 +1,13 @@
 import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AdminPanelModal } from './components/AdminPanelModal';
 import { BreathingModal } from './components/BreathingModal';
 import { CharacterSelectorModal } from './components/CharacterSelectorModal';
+import { ChatLivingBackdrop } from './components/ChatLivingBackdrop';
 import { CompanionMascot } from './components/CompanionMascot';
 import { CompanionStage } from './components/CompanionStage';
 import {
+  AdminCareIcon,
   BrandCloudSealIcon,
   BreatheWaveIcon,
   CharacterAvatarIcon,
@@ -55,6 +58,7 @@ import {
 } from './data/themes';
 import {
   consumeGoogleRedirectResult,
+  isAdminUser,
   mapAuthErrorToThai,
   signInWithGoogle,
   signOutAccount,
@@ -72,17 +76,23 @@ import {
   loadGuestMemories,
   loadGuestMessages,
   loadGuestSummary,
+  markOwnerUserMessageSent,
   saveGuestMemories,
   saveGuestMessages,
   saveGuestSummary,
+  subscribeToAdminUsers,
+  subscribeToUserDoc,
+  subscribeToUserMessages,
   syncAndMigrateUserOnLogin,
   updateCloudUserFields,
 } from './lib/firestoreStore';
 import type {
+  AdminUserRoom,
   AmbientPreset,
   AtmosphereId,
   CharacterId,
   ChatMessage,
+  ChatMode,
   EncouragementCard,
   NewMemoryDraft,
   NongMekEmotion,
@@ -208,8 +218,11 @@ export default function App() {
   const [lastSummary, setLastSummary] = useState<string>(loadGuestSummary);
   const [isMemoryModalOpen, setIsMemoryModalOpen] = useState(false);
 
-  // Chat-First Conversation State
+  // Chat-First Conversation State & Live Admin Takeover State
   const [activeTopicId, setActiveTopicId] = useState<TopicId>('custom');
+  const [chatMode, setChatMode] = useState<ChatMode>('ai');
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [adminRooms, setAdminRooms] = useState<AdminUserRoom[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const saved = loadGuestMessages();
     if (saved.length > 0) return saved;
@@ -235,12 +248,19 @@ export default function App() {
   const messagesRef = useRef(messages);
   const memoriesRef = useRef(memories);
   const lastSummaryRef = useRef(lastSummary);
+  const chatModeRef = useRef(chatMode);
+  const rememberedFactsMapRef = useRef<Map<string, string[]>>(new Map());
+  const lastSeenAdminMsgIdRef = useRef<string | null>(null);
   userProfileRef.current = userProfile;
   characterIdRef.current = characterId;
   themeConfigRef.current = themeConfig;
   messagesRef.current = messages;
   memoriesRef.current = memories;
   lastSummaryRef.current = lastSummary;
+  chatModeRef.current = chatMode;
+
+  const isAdmin = isAdminUser(authUser);
+  const hasAdminUnread = isAdmin && adminRooms.some((room) => room.hasUnreadForAdmin);
 
   // Independent companion activity SFX toggle
   const [charSfxEnabled, setCharSfxEnabled] = useState<boolean>(() => characterAudio.isEnabled());
@@ -334,6 +354,11 @@ export default function App() {
       if (!user) {
         setAuthUser(null);
         setIsAccountMenuOpen(false);
+        setChatMode('ai');
+        setAdminRooms([]);
+        setIsAdminPanelOpen(false);
+        rememberedFactsMapRef.current.clear();
+        lastSeenAdminMsgIdRef.current = null;
         return;
       }
 
@@ -366,6 +391,7 @@ export default function App() {
         setCharacterId(snapshot.companionId);
         setMemories(snapshot.memories);
         setLastSummary(snapshot.lastSummary);
+        setChatMode(snapshot.chatMode);
 
         if (snapshot.themeConfig) {
           setThemeConfig((prev) => mergeCloudThemeConfig(prev, snapshot.themeConfig));
@@ -408,6 +434,76 @@ export default function App() {
       unsubscribe();
     };
   }, []);
+
+  // Real-time Firestore subscriptions for signed-in user (/users/{uid} & /users/{uid}/messages)
+  useEffect(() => {
+    if (!authUser || isCloudSyncing) return;
+
+    const uid = authUser.uid;
+    let initialMessagesHydrated = false;
+
+    const unsubUserDoc = subscribeToUserDoc(uid, (liveDoc) => {
+      setChatMode(liveDoc.chatMode);
+      if (liveDoc.lastSummary !== lastSummaryRef.current) {
+        setLastSummary(liveDoc.lastSummary);
+      }
+    });
+
+    const unsubMessages = subscribeToUserMessages(uid, (cloudMsgs) => {
+      if (cloudMsgs.length === 0) {
+        initialMessagesHydrated = true;
+        setMessages([
+          buildWelcomeChatMessage(
+            characterIdRef.current,
+            userProfileRef.current,
+            memoriesRef.current,
+            lastSummaryRef.current
+          ),
+        ]);
+        return;
+      }
+
+      const enriched = cloudMsgs.map((m) => {
+        const cachedFacts = rememberedFactsMapRef.current.get(m.id);
+        return cachedFacts && cachedFacts.length > 0 ? { ...m, rememberedFacts: cachedFacts } : m;
+      });
+
+      const lastMsg = enriched[enriched.length - 1];
+      if (!initialMessagesHydrated) {
+        initialMessagesHydrated = true;
+        if (lastMsg?.senderType === 'admin') {
+          lastSeenAdminMsgIdRef.current = lastMsg.id;
+        }
+      } else if (lastMsg?.senderType === 'admin' && lastMsg.id !== lastSeenAdminMsgIdRef.current) {
+        lastSeenAdminMsgIdRef.current = lastMsg.id;
+        setEmotion('hugging');
+      }
+
+      setMessages(enriched);
+    });
+
+    return () => {
+      unsubUserDoc();
+      unsubMessages();
+    };
+  }, [authUser, isCloudSyncing]);
+
+  // Strict Admin-only real-time listener on collection(db, 'users') for unread badge & live console
+  useEffect(() => {
+    if (!isAdmin) {
+      setAdminRooms([]);
+      setIsAdminPanelOpen(false);
+      return;
+    }
+
+    const unsubAdmin = subscribeToAdminUsers((rooms) => {
+      setAdminRooms(rooms);
+    });
+
+    return () => {
+      unsubAdmin();
+    };
+  }, [isAdmin]);
 
   // Close account dropdown on outside click or Escape
   useEffect(() => {
@@ -457,6 +553,11 @@ export default function App() {
 
   const handleSignOut = useCallback(async () => {
     setIsAccountMenuOpen(false);
+    setIsAdminPanelOpen(false);
+    setAdminRooms([]);
+    setChatMode('ai');
+    rememberedFactsMapRef.current.clear();
+    lastSeenAdminMsgIdRef.current = null;
     setAuthError(null);
     try {
       await signOutAccount();
@@ -649,7 +750,7 @@ export default function App() {
     setMemories([]);
   };
 
-  // Core Chat Request with Long-Term AI Memory Injection & Auto-Save
+  // Core Chat Request with Live Admin Takeover Bypass & Long-Term AI Memory Injection
   const handleSendChatMessage = async (overrideText?: string, starterTopicId?: TopicId) => {
     const text = (overrideText ?? chatInput).trim();
     if (!text || isReplying) return;
@@ -668,7 +769,10 @@ export default function App() {
       id: `user-${nowMs}`,
       role: 'user',
       content: text,
+      characterId,
       topic: effectiveTopicId,
+      senderType: 'user',
+      senderName: null,
       timestamp: formatTimeNow(),
       createdAtMs: nowMs,
     };
@@ -676,12 +780,25 @@ export default function App() {
     const historySnapshot = messagesRef.current.filter((m) => !m.id.startsWith('welcome-')).slice(-12);
     const assistantTurnCount = historySnapshot.filter((m) => m.role === 'assistant').length;
 
-    setMessages((prev) => [...prev, userMsg]);
     if (!overrideText) setChatInput('');
 
-    // Append user message to Cloud Firestore asynchronously when logged in
     if (authUser) {
-      appendCloudMessage(authUser.uid, userMsg).catch(() => {});
+      // Signed-in user: write to Cloud Firestore (onSnapshot updates thread instantaneously)
+      try {
+        await appendCloudMessage(authUser.uid, userMsg);
+        markOwnerUserMessageSent(authUser.uid, text).catch(() => {});
+      } catch {
+        setMessages((prev) => [...prev, userMsg]);
+      }
+
+      // Live Admin Takeover Mode: DO NOT call Gemini API — wait for real-time admin reply
+      if (chatModeRef.current === 'admin') {
+        setEmotion('listening');
+        return;
+      }
+    } else {
+      // Guest mode: optimistic local append
+      setMessages((prev) => [...prev, userMsg]);
     }
 
     setIsReplying(true);
@@ -793,15 +910,29 @@ export default function App() {
         emotion: nextEmotion,
         characterId: activeProfile.id,
         topic: effectiveTopicId,
+        senderType: 'ai',
+        senderName: null,
         rememberedFacts: savedFactLabels.length > 0 ? savedFactLabels : undefined,
         timestamp: formatTimeNow(),
         createdAtMs: replyNow,
       };
 
-      setMessages((prev) => [...prev, assistantMsg]);
-
       if (authUser) {
-        appendCloudMessage(authUser.uid, assistantMsg).catch(() => {});
+        try {
+          const savedReply = await appendCloudMessage(authUser.uid, assistantMsg);
+          if (savedReply && savedFactLabels.length > 0) {
+            rememberedFactsMapRef.current.set(savedReply.id, savedFactLabels);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === savedReply.id ? { ...m, rememberedFacts: savedFactLabels } : m
+              )
+            );
+          }
+        } catch {
+          setMessages((prev) => [...prev, assistantMsg]);
+        }
+      } else {
+        setMessages((prev) => [...prev, assistantMsg]);
       }
     } catch {
       const fallback = pickFallbackComfort(
@@ -822,13 +953,18 @@ export default function App() {
         emotion: fallback.emotion,
         characterId: activeProfile.id,
         topic: effectiveTopicId,
+        senderType: 'ai',
+        senderName: null,
         timestamp: formatTimeNow(),
         createdAtMs: replyNow,
       };
-      setMessages((prev) => [...prev, fallbackMsg]);
 
       if (authUser) {
-        appendCloudMessage(authUser.uid, fallbackMsg).catch(() => {});
+        appendCloudMessage(authUser.uid, fallbackMsg).catch(() => {
+          setMessages((prev) => [...prev, fallbackMsg]);
+        });
+      } else {
+        setMessages((prev) => [...prev, fallbackMsg]);
       }
     } finally {
       window.clearTimeout(timeoutId);
@@ -1026,6 +1162,29 @@ export default function App() {
                         </span>
                       </button>
 
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsAccountMenuOpen(false);
+                            setIsAdminPanelOpen(true);
+                          }}
+                          className="flex min-h-[42px] w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-[#242B3D]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <AdminCareIcon className="h-4 w-4 text-[var(--accent)]" />
+                            <span>ห้องดูแลแอดมิน</span>
+                          </span>
+                          {hasAdminUnread && (
+                            <span
+                              aria-label="มีข้อความยังไม่อ่าน"
+                              className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
+                            />
+                          )}
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         role="menuitem"
@@ -1055,6 +1214,26 @@ export default function App() {
                 )}
                 <span className="hidden md:inline">เข้าสู่ระบบ Google</span>
                 <span className="hidden min-[380px]:inline md:hidden">ล็อกอิน</span>
+              </button>
+            )}
+
+            {/* Strict Admin-Only Button (ONLY visible to verified xox89m97@gmail.com) */}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsAdminPanelOpen(true)}
+                aria-label={hasAdminUnread ? 'แอดมิน (มีข้อความใหม่)' : 'แอดมิน'}
+                title="ห้องดูแลแอดมิน"
+                className="sanctuary-subtle glass-interactive relative inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:px-3.5"
+              >
+                <AdminCareIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                <span className="hidden sm:inline">แอดมิน</span>
+                {hasAdminUnread && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[var(--accent)] ring-2 ring-[var(--bg-canvas)] sm:static sm:ring-0"
+                  />
+                )}
               </button>
             )}
 
@@ -1396,17 +1575,32 @@ export default function App() {
               RIGHT COLUMN: CALM, SPACIOUS CHAT-FIRST SANCTUARY
               ================================================================= */}
           <section className="min-w-0">
-            <div className="sanctuary-surface flex min-h-[calc(100dvh-12.5rem)] flex-col overflow-hidden rounded-[26px] sm:rounded-[28px] lg:h-[calc(100vh-8rem)] lg:min-h-[580px]">
+            <div className="sanctuary-surface chat-sanctuary-card relative flex min-h-[calc(100dvh-12.5rem)] flex-col overflow-hidden rounded-[26px] sm:rounded-[28px] lg:h-[calc(100vh-8rem)] lg:min-h-[580px]">
+              {/* Animated Living Canvas Backdrop Inside Chat Room */}
+              <ChatLivingBackdrop
+                atmosphere={themeConfig.atmosphere}
+                lightIntensity={themeConfig.lightIntensity}
+              />
+
               {/* Quiet Chat Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-5 py-3 sm:px-7 sm:py-3.5">
+              <div className="chat-sanctuary-chrome relative z-10 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 py-3 sm:px-7 sm:py-3.5">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="sanctuary-subtle flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
                     <CharacterAvatarIcon characterId={character.id} className="h-6 w-6" />
                   </span>
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <p className="font-display truncate text-[15.5px] font-semibold text-[var(--ink-primary)]">
                       {character.name}
                     </p>
+                    {authUser && chatMode === 'admin' && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-[var(--accent)]">
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+                          aria-hidden="true"
+                        />
+                        <span>กำลังคุยสดกับแอดมิน</span>
+                      </span>
+                    )}
                     {isCloudSyncing && (
                       <span className="truncate text-[11.5px] text-[var(--ink-muted)]">
                         กำลังซิงค์...
@@ -1442,10 +1636,12 @@ export default function App() {
               </div>
 
               {/* Spacious Scrollable Message Thread */}
-              <div className="flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
+              <div className="relative z-10 flex-1 space-y-6 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
                 {messages.map((msg) => {
                   const isUser = msg.role === 'user';
                   const msgChar = getCharacterProfile(msg.characterId ?? character.id);
+                  const isNamedAdmin =
+                    !isUser && msg.senderType === 'admin' && Boolean(msg.senderName?.trim());
                   return (
                     <div
                       key={msg.id}
@@ -1466,9 +1662,16 @@ export default function App() {
                         <div className="max-w-[92%] sm:max-w-[84%]">
                           <div className="journal-ruled-paper sanctuary-elevated rounded-[22px] rounded-tl-[6px] px-5 py-4 shadow-xs sm:px-6 sm:py-4.5">
                             <div className="mb-2 flex items-center justify-between gap-3">
-                              <span className="font-display text-[13px] font-semibold text-[var(--accent)]">
-                                {msgChar.name}
-                              </span>
+                              {isNamedAdmin ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-display text-[12px] font-semibold text-[var(--accent)]">
+                                  <AdminCareIcon className="h-3.5 w-3.5 shrink-0" />
+                                  <span>{msg.senderName}</span>
+                                </span>
+                              ) : (
+                                <span className="font-display text-[13px] font-semibold text-[var(--accent)]">
+                                  {msgChar.name}
+                                </span>
+                              )}
                               <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
                                 {msg.timestamp}
                               </span>
@@ -1516,7 +1719,7 @@ export default function App() {
               </div>
 
               {/* 5 Short Quick Chips + Clean Chat Composer */}
-              <div className="border-t border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3.5 sm:px-7 sm:py-4">
+              <div className="chat-sanctuary-chrome relative z-10 border-t border-[var(--border-hairline)] px-4 py-3.5 sm:px-7 sm:py-4">
                 <div
                   aria-label="ทางลัดเริ่มคุย"
                   className="mb-2.5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
@@ -1549,7 +1752,9 @@ export default function App() {
                   className="flex items-end gap-2.5"
                 >
                   <label htmlFor="chat-reply-input" className="sr-only">
-                    พิมพ์ข้อความคุยกับ{character.name}
+                    {authUser && chatMode === 'admin'
+                      ? 'พิมพ์ข้อความคุยสดกับแอดมิน'
+                      : `พิมพ์ข้อความคุยกับ${character.name}`}
                   </label>
                   <textarea
                     ref={chatInputRef}
@@ -1563,7 +1768,11 @@ export default function App() {
                         handleSendChatMessage();
                       }
                     }}
-                    placeholder={`พิมพ์คุยกับ${character.name}...`}
+                    placeholder={
+                      authUser && chatMode === 'admin'
+                        ? 'พิมพ์คุยสดกับเจ้าของบ้านพักใจ...'
+                        : `พิมพ์คุยกับ${character.name}...`
+                    }
                     className="prose-reading sanctuary-subtle max-h-32 min-h-[46px] flex-1 resize-none rounded-[18px] px-4 py-2.5 text-[15px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
                   <button
@@ -1658,6 +1867,13 @@ export default function App() {
         characterName={character.name}
         onRefresh={() => fetchEncouragementCard(true)}
         onClose={() => setIsCardOpen(false)}
+      />
+
+      <AdminPanelModal
+        isOpen={isAdmin && isAdminPanelOpen}
+        onClose={() => setIsAdminPanelOpen(false)}
+        rooms={adminRooms}
+        currentAdminUid={authUser?.uid}
       />
 
       <MusicPlayerShell
