@@ -86,14 +86,15 @@ export function WelcomeProfileModal({
       subtitle={`ตั้งค่าสไตล์การคุยกับ${characterName} เปลี่ยนใหม่ได้ทุกเมื่อ`}
       onClose={onSkip}
       maxWidthClass="max-w-xl"
+      contrastSurface
     >
       <form onSubmit={handleConfirm} className="space-y-5">
         {/* Warm intro header with active companion */}
-        <div className="sanctuary-subtle flex items-center gap-3.5 rounded-[20px] px-4 py-3.5">
-          <div className="sanctuary-elevated flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+        <div className="flex items-center gap-3.5 rounded-[20px] border border-[#DECDB8] bg-[#F3EADB] px-4 py-3.5 dark:border-white/15 dark:bg-[#242B3D]/90">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#DFCEBA] bg-[#FFFDF8] dark:border-white/15 dark:bg-[#1B2234]">
             <CharacterAvatarIcon characterId={characterId} className="h-9 w-9" />
           </div>
-          <p className="font-display text-[16px] leading-snug font-semibold text-[var(--ink-primary)] sm:text-[17px]">
+          <p className="font-display text-[16px] leading-snug font-semibold text-[#2C241E] sm:text-[17px] dark:text-[#F5EFE6]">
             ก่อนคุยกัน บอกหน่อยได้ไหมว่าเราควรคุยกับเธอแบบไหนดี?
           </p>
         </div>
@@ -109,17 +110,17 @@ export function WelcomeProfileModal({
                 role="radio"
                 aria-checked={active}
                 onClick={() => setSelectedGender(option.id)}
-                className={`glass-interactive flex min-h-[76px] w-full items-center gap-3.5 rounded-[20px] border px-4 py-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                className={`flex min-h-[76px] w-full items-center gap-3.5 rounded-[20px] px-4 py-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                   active
-                    ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] shadow-xs'
-                    : 'sanctuary-elevated hover:border-[var(--border-strong)]'
+                    ? 'border-2 border-[var(--accent)] bg-[#F5E6DA] shadow-xs dark:border-[var(--accent)] dark:bg-[#2D3852]'
+                    : 'border border-[#DFCEBA] bg-[#FFFDF8] hover:border-[#C9B39A] hover:bg-[#FBF4E9] dark:border-white/15 dark:bg-[#242B3D]/90 dark:hover:border-white/30 dark:hover:bg-[#2B344A]'
                 }`}
               >
                 <span
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                     active
                       ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                      : 'sanctuary-subtle text-[var(--accent)]'
+                      : 'border border-[#E4D5C3] bg-[#F4ECDE] text-[var(--accent)] dark:border-white/12 dark:bg-[#1B2234] dark:text-[var(--accent)]'
                   }`}
                 >
                   <GenderOptionIcon gender={option.id} />
@@ -127,7 +128,7 @@ export function WelcomeProfileModal({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-[15.5px] font-semibold text-[var(--ink-primary)]">
+                    <span className="font-display text-[15.5px] font-semibold text-[#2C241E] dark:text-[#F5EFE6]">
                       {option.title}
                     </span>
                     {active && (
@@ -136,10 +137,10 @@ export function WelcomeProfileModal({
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-[#52443A] dark:text-[#D3DCEB]">
                     {option.toneSummary}
                   </p>
-                  <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">
+                  <p className="mt-0.5 text-[12px] text-[#6E5E52] dark:text-[#A9B7CE]">
                     {option.exampleLine}
                   </p>
                 </div>
@@ -152,7 +153,7 @@ export function WelcomeProfileModal({
         <div>
           <label
             htmlFor="welcome-nickname-input"
-            className="block text-[13.5px] font-medium text-[var(--ink-primary)]"
+            className="block text-[13.5px] font-semibold text-[#2C241E] dark:text-[#F5EFE6]"
           >
             อยากให้เรียกชื่อเล่นว่าอะไร? (ข้ามได้นะ)
           </label>
@@ -163,9 +164,9 @@ export function WelcomeProfileModal({
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="เช่น มิ้นท์, บอส, เจ, พิม..."
-            className="sanctuary-subtle mt-2 min-h-[46px] w-full rounded-[16px] px-4 py-2.5 text-[15px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none"
+            className="mt-2 min-h-[46px] w-full rounded-[16px] border border-[#D8C6B2] bg-[#FFFDF8] px-4 py-2.5 text-[15px] text-[#2C241E] placeholder:text-[#7D6E61] transition-colors focus:border-[var(--accent)] focus:outline-none dark:border-white/15 dark:bg-[#242B3D]/90 dark:text-[#F5EFE6] dark:placeholder:text-[#9AA8C2] dark:focus:border-[var(--accent)]"
           />
-          <p className="mt-1.5 text-[12px] text-[var(--ink-muted)]">
+          <p className="mt-1.5 text-[12px] text-[#6C5D51] dark:text-[#A9B7CE]">
             ข้อมูลนี้เก็บไว้เฉพาะในอุปกรณ์ของเธอเท่านั้น ไม่มีการส่งเผยแพร่ให้ใครเห็น
           </p>
         </div>
@@ -175,14 +176,14 @@ export function WelcomeProfileModal({
           <button
             type="button"
             onClick={onSkip}
-            className="sanctuary-subtle glass-interactive inline-flex min-h-[46px] w-full items-center justify-center rounded-full px-5 py-2.5 text-[14px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] sm:w-auto"
+            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#D4C2AD] bg-[#F2E9DA] px-5 py-2.5 text-[14px] font-medium text-[#3A2F27] transition-colors hover:border-[#BFA992] hover:bg-[#EAE0CE] hover:text-[#2C241E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto dark:border-white/15 dark:bg-[#242B3D]/90 dark:text-[#F0EBE1] dark:hover:border-white/30 dark:hover:bg-[#2E3850] dark:hover:text-white"
           >
             ข้ามไปก่อน
           </button>
 
           <button
             type="submit"
-            className="glass-interactive inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14.5px] font-semibold text-[var(--accent-fg)] shadow-sm transition-all hover:brightness-95 active:scale-[0.98] sm:w-auto"
+            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14.5px] font-semibold text-[var(--accent-fg)] shadow-sm transition-all hover:brightness-95 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
           >
             เริ่มคุยกันเลย
           </button>
