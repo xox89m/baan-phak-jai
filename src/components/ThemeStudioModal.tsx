@@ -76,35 +76,44 @@ export function ThemeStudioModal({
                   type="button"
                   onClick={() => handleSelectAtmosphere(item.id)}
                   aria-pressed={active}
-                  className={`group relative flex flex-col items-start rounded-[18px] p-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                  className={`glass-interactive group relative flex flex-col overflow-hidden rounded-[18px] text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                     active
-                      ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)]'
+                      ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] shadow-sm'
                       : 'sanctuary-subtle hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  {/* 3-tone optical atmosphere preview strip */}
-                  <div className="mb-2.5 flex w-full items-center justify-between gap-2">
+                  {/* Real photographic theme thumbnail preview with gradient fallback */}
+                  <div
+                    className="relative h-20 w-full overflow-hidden sm:h-[84px]"
+                    style={{
+                      background: `linear-gradient(135deg, ${item.swatchPreview[0]}, ${item.swatchPreview[1]}, ${item.swatchPreview[2]})`,
+                    }}
+                  >
+                    <img
+                      src={item.imagePath}
+                      alt={`ตัวอย่างพื้นหลังธีม${item.name}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
                     <div
-                      className="flex h-7 w-16 overflow-hidden rounded-lg border border-black/10 shadow-xs"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10"
                       aria-hidden="true"
-                    >
-                      <span className="flex-1" style={{ backgroundColor: item.swatchPreview[0] }} />
-                      <span className="flex-1" style={{ backgroundColor: item.swatchPreview[1] }} />
-                      <span className="flex-1" style={{ backgroundColor: item.swatchPreview[2] }} />
-                    </div>
+                    />
                     {active && (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
+                      <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm">
                         <CheckMarkIcon className="h-3.5 w-3.5" />
                       </span>
                     )}
                   </div>
 
-                  <p className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                    {item.name}
-                  </p>
-                  <p className="mt-0.5 line-clamp-1 text-[11.5px] text-[var(--ink-secondary)]">
-                    {item.shortLabel}
-                  </p>
+                  <div className="w-full px-3 py-2.5">
+                    <p className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                      {item.name}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-[11.5px] text-[var(--ink-secondary)]">
+                      {item.shortLabel}
+                    </p>
+                  </div>
                 </button>
               );
             })}

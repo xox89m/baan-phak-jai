@@ -787,6 +787,11 @@ app.get('/api/music/search', async (req, res) => {
 });
 
 async function startServer() {
+  const publicThemesDir = path.resolve(__dirname, 'public', 'themes');
+  if (fs.existsSync(publicThemesDir)) {
+    app.use('/themes', express.static(publicThemesDir, { maxAge: '7d' }));
+  }
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

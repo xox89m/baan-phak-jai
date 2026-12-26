@@ -1165,10 +1165,10 @@ export function MusicPlayerShell({
         </div>
       )}
 
-      {/* Persistent Bottom Mini-Player Control Bar */}
+      {/* Persistent Bottom Mini-Player Control Bar (Clear Luminous Liquid Glass Chrome) */}
       {isAnyAudioPlaying && (
         <div className="fixed right-3 bottom-3 left-3 z-[55] mx-auto max-w-[1160px] pb-[env(safe-area-inset-bottom)]">
-          <div className="sanctuary-surface flex flex-col gap-2 rounded-[20px] px-3.5 py-2.5 sm:px-4">
+          <div className="sanctuary-chrome flex flex-col gap-2 rounded-[22px] px-3.5 py-2.5 sm:px-4">
             {/* Compact inline error / auto-skip notice inside Mini-Bar when modal is closed */}
             {!isOpen && playerNotice && activeTrack && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2 text-[12px] text-[var(--ink-secondary)]">

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { AmbientBackground } from './components/AmbientBackground';
 import { BreathingModal } from './components/BreathingModal';
 import { CharacterSelectorModal } from './components/CharacterSelectorModal';
 import { CompanionMascot } from './components/CompanionMascot';
@@ -26,6 +25,8 @@ import {
 } from './components/CustomIcons';
 import { EncouragementCardModal } from './components/EncouragementCardModal';
 import { HugOverlay } from './components/HugOverlay';
+import { LiquidGlassFilters } from './components/LiquidGlassFilters';
+import { LivingThemeBackdrop } from './components/LivingThemeBackdrop';
 import { MusicPlayerShell } from './components/MusicPlayerShell';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
 import {
@@ -483,15 +484,16 @@ export default function App() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden text-[var(--ink-primary)] transition-colors duration-500">
-      <AmbientBackground
+      <LiquidGlassFilters />
+      <LivingThemeBackdrop
         atmosphere={themeConfig.atmosphere}
         surface={themeConfig.surface}
         lightIntensity={themeConfig.lightIntensity}
       />
 
-      {/* MATURE CALM SANCTUARY TOP BAR */}
+      {/* MATURE CALM SANCTUARY TOP BAR (Clear Luminous Liquid Glass Chrome) */}
       <header className="sticky top-0 z-30 mx-auto w-full max-w-[1200px] px-3 pt-3 sm:px-6 sm:pt-4">
-        <div className="sanctuary-surface flex items-center justify-between gap-2 rounded-[22px] px-3.5 py-2.5 sm:px-5 sm:py-3">
+        <div className="sanctuary-chrome flex items-center justify-between gap-2 rounded-[22px] px-3.5 py-2.5 sm:px-5 sm:py-3">
           {/* Brand Mark */}
           <button
             type="button"
@@ -513,7 +515,7 @@ export default function App() {
                 type="button"
                 onClick={handleResetToHome}
                 aria-label="กลับหน้าแรก"
-                className="sanctuary-subtle inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-4"
+                className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-4"
               >
                 <HomeCozyIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
                 <span className="hidden md:inline">หน้าแรก</span>
@@ -524,7 +526,7 @@ export default function App() {
               type="button"
               onClick={() => setIsThemeStudioOpen(true)}
               aria-label="ปรับแต่งธีมและแสงเงา"
-              className="sanctuary-subtle inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-4"
+              className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-4"
             >
               <PaletteLightIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
               <span className="hidden sm:inline">ธีม · {activePalette.name}</span>
@@ -535,7 +537,7 @@ export default function App() {
               onClick={() => setIsMusicOpen((o) => !o)}
               aria-label="เพลงผ่อนคลาย"
               aria-pressed={isAnyMusicActive}
-              className={`inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-4 ${
+              className={`glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[13.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-4 ${
                 isAnyMusicActive
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
                   : 'sanctuary-subtle text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
@@ -558,7 +560,7 @@ export default function App() {
                   : 'สลับเป็นบรรยากาศกลางคืน'
               }
               title={activePalette.isDark ? 'สลับโหมดสว่าง' : 'สลับโหมดกลางคืน'}
-              className="sanctuary-subtle inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-full text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-full text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               {activePalette.isDark ? (
                 <DaySunIcon className="h-4 w-4" />
@@ -679,7 +681,7 @@ export default function App() {
                   compact
                 />
 
-                {/* 4 Quick Companion Stamps */}
+                {/* 4 Quick Companion Stamps (Clear Liquid Glass Interactive) */}
                 <div
                   role="group"
                   aria-label="เลือกเพื่อนรับฟัง 4 ตัวละคร"
@@ -693,10 +695,10 @@ export default function App() {
                         type="button"
                         onClick={() => handleSelectCharacter(item.id)}
                         aria-pressed={active}
-                        className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-1.5 text-[12px] font-medium transition-all ${
+                        className={`glass-interactive flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-1.5 text-[12px] font-medium transition-all ${
                           active
                             ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
-                            : 'sanctuary-subtle text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
+                            : 'sanctuary-chrome text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <CharacterAvatarIcon characterId={item.id} className="h-8 w-8" />
@@ -711,7 +713,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenHug}
-                    className="sanctuary-subtle flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[13px] font-medium text-[var(--ink-primary)] active:scale-[0.98]"
+                    className="sanctuary-chrome glass-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[13px] font-medium text-[var(--ink-primary)]"
                   >
                     <HugArmsIcon className="h-4 w-4 text-[var(--accent)]" />
                     <span className="truncate">กอดปลอบ</span>
@@ -719,7 +721,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsBreathingOpen(true)}
-                    className="sanctuary-subtle flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[13px] font-medium text-[var(--ink-primary)] active:scale-[0.98]"
+                    className="sanctuary-chrome glass-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[13px] font-medium text-[var(--ink-primary)]"
                   >
                     <BreatheWaveIcon className="h-4 w-4 text-[var(--accent)]" />
                     <span className="truncate">หายใจ</span>
@@ -727,7 +729,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenCard}
-                    className="sanctuary-subtle flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[13px] font-medium text-[var(--ink-primary)] active:scale-[0.98]"
+                    className="sanctuary-chrome glass-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[13px] font-medium text-[var(--ink-primary)]"
                   >
                     <LoveLetterIcon className="h-4 w-4 text-[var(--accent)]" />
                     <span className="truncate">การ์ดใจ</span>
@@ -776,7 +778,7 @@ export default function App() {
                 onPet={handlePetHead}
               />
 
-              {/* 4 Quick Companion Stamps (1-click instant switch) */}
+              {/* 4 Quick Companion Stamps (Clear Luminous Liquid Glass Interactive) */}
               <div className="mt-5">
                 <p className="mb-2 text-[12px] font-medium text-[var(--ink-muted)]">
                   เลือกเพื่อนรับฟังได้ทุกเวลา
@@ -794,10 +796,10 @@ export default function App() {
                         type="button"
                         onClick={() => handleSelectCharacter(item.id)}
                         aria-pressed={active}
-                        className={`flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2 text-[12px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
+                        className={`glass-interactive flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[16px] px-1 py-2 text-[12px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
                           active
                             ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)] shadow-xs'
-                            : 'sanctuary-subtle text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                            : 'sanctuary-chrome text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
                         }`}
                       >
                         <CharacterAvatarIcon characterId={item.id} className="h-9 w-9" />
@@ -819,7 +821,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenHug}
-                    className="sanctuary-subtle flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-2 py-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="sanctuary-chrome glass-interactive flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-2 py-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
                     <HugArmsIcon className="h-5 w-5 text-[var(--accent)]" />
                     <span className="whitespace-nowrap">ขอกอดปลอบ</span>
@@ -828,7 +830,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsBreathingOpen(true)}
-                    className="sanctuary-subtle flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-2 py-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="sanctuary-chrome glass-interactive flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-2 py-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
                     <BreatheWaveIcon className="h-5 w-5 text-[var(--accent)]" />
                     <span className="whitespace-nowrap">หายใจ 4-4-4</span>
@@ -837,7 +839,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleOpenCard}
-                    className="sanctuary-subtle flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-2 py-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="sanctuary-chrome glass-interactive flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[16px] px-2 py-2.5 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
                     <LoveLetterIcon className="h-5 w-5 text-[var(--accent)]" />
                     <span className="whitespace-nowrap">การ์ดกำลังใจ</span>
@@ -876,7 +878,7 @@ export default function App() {
                       key={topic.id}
                       type="button"
                       onClick={() => handleSelectTopic(topic)}
-                      className="sanctuary-elevated group flex min-h-[88px] items-center gap-3.5 rounded-[20px] px-4 py-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                      className="sanctuary-elevated glass-interactive group flex min-h-[88px] items-center gap-3.5 rounded-[20px] px-4 py-3.5 text-left transition-all duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                     >
                       <span className="sanctuary-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-transform duration-200 group-hover:scale-105">
                         <TopicIcon topicId={topic.id} className="h-6 w-6" />
@@ -893,18 +895,35 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Polite 1323 Mental Health Helpline Strip */}
-                <div className="sanctuary-subtle mt-7 flex flex-col items-start justify-between gap-3 rounded-[20px] px-4 py-4 sm:flex-row sm:items-center sm:px-5">
-                  <p className="font-prose text-[13px] leading-[1.75] text-[var(--ink-secondary)]">
-                    หากวันนี้ความรู้สึกหนักเกินกว่าจะแบกไว้ลำพัง มีผู้เชี่ยวชาญพร้อมรับฟังอย่างปลอดภัยและไม่ตัดสินตลอด 24 ชั่วโมง
+                {/* Warm Personal Comfort Phone (065-912-6024) + 1323 Mental Health Helpline Strip */}
+                <div className="sanctuary-subtle mt-7 flex flex-col gap-3.5 rounded-[20px] px-4 py-4 sm:px-5">
+                  <p className="font-prose text-[13.5px] leading-[1.75] text-[var(--ink-primary)]">
+                    หากไม่สบายใจหรืออยากมีคนรับฟัง โทรมาคุยกันได้ที่{' '}
+                    <a
+                      href="tel:0659126024"
+                      className="font-semibold text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-4 hover:decoration-[var(--accent)] tabular-nums"
+                    >
+                      065-912-6024
+                    </a>
                   </p>
-                  <a
-                    href="tel:1323"
-                    className="sanctuary-elevated inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--accent)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
-                  >
-                    <PhoneCareIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="tabular-nums">สายด่วนสุขภาพจิต 1323</span>
-                  </a>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a
+                      href="tel:0659126024"
+                      aria-label="โทรมาคุยกันที่เบอร์ 065-912-6024"
+                      className="glass-interactive inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-[var(--accent-fg)] shadow-xs transition-all hover:brightness-95"
+                    >
+                      <PhoneCareIcon className="h-4 w-4 shrink-0" />
+                      <span className="tabular-nums">โทรคุยกัน 065-912-6024</span>
+                    </a>
+                    <a
+                      href="tel:1323"
+                      aria-label="โทรสายด่วนสุขภาพจิต 1323 ฟรี ตลอด 24 ชั่วโมง"
+                      className="sanctuary-elevated glass-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
+                    >
+                      <PhoneCareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                      <span className="tabular-nums">สายด่วนสุขภาพจิต 1323 (ฟรี ตลอด 24 ชม.)</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             )}
@@ -1166,6 +1185,31 @@ export default function App() {
                       <SendPaperPlaneIcon className="h-4 w-4" />
                     </button>
                   </form>
+                </div>
+              </div>
+            )}
+
+            {/* Quiet Persistent Comfort Contact Strip when inside Explore or Chat */}
+            {step !== 'select-topic' && (
+              <div className="sanctuary-chrome mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-4 py-3 text-[12.5px] text-[var(--ink-secondary)] sm:px-5">
+                <span className="font-prose text-[var(--ink-primary)]">
+                  หากไม่สบายใจหรืออยากมีคนรับฟัง โทรมาคุยกันได้เสมอนะ
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href="tel:0659126024"
+                    className="sanctuary-elevated glass-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-[var(--accent)] hover:border-[var(--accent)]"
+                  >
+                    <PhoneCareIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="tabular-nums">065-912-6024</span>
+                  </a>
+                  <a
+                    href="tel:1323"
+                    className="sanctuary-subtle glass-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium whitespace-nowrap text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                  >
+                    <PhoneCareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                    <span className="tabular-nums">สายด่วน 1323 (ฟรี 24 ชม.)</span>
+                  </a>
                 </div>
               </div>
             )}

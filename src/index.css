@@ -9,21 +9,22 @@
 
     --bg-canvas: #F1E8DB;
     --bg-canvas-gradient: linear-gradient(145deg, #F6EFE3 0%, #EFE4D4 52%, #E8D9C5 100%);
-    --surface-primary: rgba(255, 252, 247, 0.74);
-    --surface-elevated: rgba(252, 247, 239, 0.82);
-    --surface-subtle: rgba(245, 236, 223, 0.62);
+    --surface-chrome: rgba(255, 252, 247, 0.56);
+    --surface-primary: rgba(255, 252, 247, 0.78);
+    --surface-elevated: rgba(253, 249, 242, 0.85);
+    --surface-subtle: rgba(247, 239, 227, 0.60);
     --surface-solid: rgb(255, 252, 247);
-    --user-bubble-bg: rgba(245, 226, 214, 0.82);
-    --step-tint-bg: rgba(226, 236, 223, 0.82);
-    --stage-floor-bg: rgba(242, 230, 212, 0.56);
+    --user-bubble-bg: rgba(247, 229, 218, 0.84);
+    --step-tint-bg: rgba(229, 239, 226, 0.84);
+    --stage-floor-bg: rgba(245, 234, 218, 0.52);
 
-    --border-hairline: rgba(138, 111, 86, 0.22);
-    --border-strong: rgba(138, 111, 86, 0.38);
+    --border-hairline: rgba(138, 111, 86, 0.24);
+    --border-strong: rgba(138, 111, 86, 0.42);
     --rule-line: rgba(176, 152, 126, 0.26);
 
-    --ink-primary: #261F1B;
-    --ink-secondary: #584B41;
-    --ink-muted: #7E6E61;
+    --ink-primary: #241C18;
+    --ink-secondary: #52453B;
+    --ink-muted: #726356;
     --svg-ink: #4A3D34;
 
     --accent: #B56345;
@@ -34,9 +35,14 @@
     --secondary-accent: #5C7A63;
 
     --glass-blur: 18px;
-    --glass-specular-top: rgba(255, 255, 255, 0.88);
-    --glass-specular-left: rgba(255, 255, 255, 0.52);
-    --glass-outer-shadow: 0 20px 44px -22px rgba(24, 28, 34, 0.16), 0 3px 12px -4px rgba(24, 28, 34, 0.07);
+    --glass-brightness: 1.04;
+    --glass-specular-top: rgba(255, 255, 255, 0.92);
+    --glass-specular-left: rgba(255, 255, 255, 0.58);
+    --glass-rim-peak: rgba(255, 255, 255, 0.82);
+    --glass-rim-mid: rgba(255, 255, 255, 0.14);
+    --glass-rim-tail: rgba(255, 255, 255, 0.62);
+    --glass-sheen-color: rgba(255, 255, 255, 0.42);
+    --glass-outer-shadow: 0 20px 44px -20px rgba(24, 28, 34, 0.20), 0 4px 14px -4px rgba(24, 28, 34, 0.08);
 
     --light-intensity: 0.72;
     --prose-size: 15.75px;
@@ -84,10 +90,22 @@
 }
 
 /* ============================================================================
-   3-MODE ADAPTIVE SURFACE SYSTEM: LIQUID GLASS | WARM PAPER | EDITORIAL MINIMAL
+   APPLE LIQUID GLASS (CHROME vs READING) | WARM PAPER | EDITORIAL MINIMAL
    ============================================================================ */
 
+.sanctuary-chrome {
+  position: relative;
+  background-color: var(--surface-chrome);
+  border: 1px solid var(--border-hairline);
+  transition:
+    background-color 340ms ease,
+    border-color 340ms ease,
+    box-shadow 340ms ease,
+    transform 260ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
 .sanctuary-surface {
+  position: relative;
   background-color: var(--surface-primary);
   border: 1px solid var(--border-hairline);
   transition:
@@ -97,68 +115,193 @@
 }
 
 .sanctuary-elevated {
+  position: relative;
   background-color: var(--surface-elevated);
   border: 1px solid var(--border-hairline);
   transition:
     background-color 300ms ease,
     border-color 300ms ease,
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 300ms ease,
+    transform 260ms cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 .sanctuary-subtle {
+  position: relative;
   background-color: var(--surface-subtle);
   border: 1px solid var(--border-hairline);
   transition:
     background-color 280ms ease,
-    border-color 280ms ease;
+    border-color 280ms ease,
+    transform 240ms cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
-/* 1. LIQUID GLASS: Optical refraction, specular top/left rim, deep multi-layer shadows */
-:root[data-surface='glass'] .sanctuary-surface {
+/* --- 1A. CLEAR LUMINOUS LIQUID GLASS CHROME (Nav Bar, Mini-Player, Controls, Stamps) --- */
+:root[data-surface='glass'] .sanctuary-chrome {
+  border-color: transparent;
   background-image: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.04) 48%,
-    rgba(255, 255, 255, 0.0) 100%
+    135deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.06) 46%,
+    rgba(255, 255, 255, 0.02) 78%,
+    rgba(255, 255, 255, 0.14) 100%
   );
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(185%) brightness(var(--glass-brightness));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(185%) brightness(var(--glass-brightness));
   box-shadow:
     var(--glass-outer-shadow),
-    inset 0 1px 0 var(--glass-specular-top),
+    inset 0 1px 0.5px var(--glass-specular-top),
+    inset 0 -1px 0.5px rgba(0, 0, 0, 0.05);
+}
+
+:root.dark[data-surface='glass'] .sanctuary-chrome {
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 48%,
+    rgba(0, 0, 0, 0.10) 100%
+  );
+}
+
+/* Real SVG Optical Refraction Filter on Chromium browsers (Safari/Firefox keep clean frosted fallback) */
+:root.supports-liquid-svg[data-surface='glass'] .sanctuary-chrome {
+  backdrop-filter: url(#liquid-glass-chrome) blur(calc(var(--glass-blur) * 0.9)) saturate(185%) brightness(var(--glass-brightness));
+}
+
+/* --- 1B. ADAPTIVE REGULAR LIQUID GLASS (Content Reading Cards, Chat Letters, Modals) --- */
+:root[data-surface='glass'] .sanctuary-surface {
+  border-color: transparent;
+  background-image: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(175%) brightness(var(--glass-brightness));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%) brightness(var(--glass-brightness));
+  box-shadow:
+    var(--glass-outer-shadow),
+    inset 0 1px 0.5px var(--glass-specular-top),
     inset 1px 0 0 var(--glass-specular-left);
 }
 
 :root.dark[data-surface='glass'] .sanctuary-surface {
   background-image: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.10) 0%,
+    140deg,
+    rgba(255, 255, 255, 0.11) 0%,
     rgba(255, 255, 255, 0.02) 45%,
-    rgba(0, 0, 0, 0.08) 100%
+    rgba(0, 0, 0, 0.10) 100%
   );
 }
 
+:root.supports-liquid-svg[data-surface='glass'] .sanctuary-surface {
+  backdrop-filter: url(#liquid-glass-card) blur(var(--glass-blur)) saturate(175%) brightness(var(--glass-brightness));
+}
+
+/* --- UNEVEN 135° SPECULAR RIM LIGHTING (CSS Mask Border — bright top-left & bottom-right, fading mid) --- */
+:root[data-surface='glass'] .sanctuary-chrome::before,
+:root[data-surface='glass'] .sanctuary-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    135deg,
+    var(--glass-rim-peak) 0%,
+    rgba(255, 255, 255, 0.22) 24%,
+    var(--glass-rim-mid) 50%,
+    rgba(255, 255, 255, 0.20) 76%,
+    var(--glass-rim-tail) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
 :root[data-surface='glass'] .sanctuary-elevated {
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(155%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(155%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(160%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(160%);
   box-shadow:
-    0 8px 22px -14px rgba(15, 23, 32, 0.16),
+    0 10px 24px -14px rgba(15, 23, 32, 0.18),
     inset 0 1px 0 var(--glass-specular-top);
 }
 
 :root[data-surface='glass'] .sanctuary-subtle {
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(140%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(140%);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%);
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-specular-left);
+}
+
+/* --- INTERACTIVE SPECULAR POINTER TRACKING & SPRING LIFT --- */
+:root[data-surface='glass'] .glass-interactive {
+  position: relative;
+  overflow: hidden;
+  --specular-x: 50%;
+  --specular-y: 50%;
+}
+
+:root[data-surface='glass'] .glass-interactive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  background: radial-gradient(
+    190px circle at var(--specular-x) var(--specular-y),
+    var(--glass-sheen-color) 0%,
+    transparent 68%
+  );
+}
+
+:root[data-surface='glass'] .glass-interactive:hover::after,
+:root[data-surface='glass'] .glass-interactive:active::after {
+  opacity: 1;
+}
+
+:root[data-surface='glass'] .glass-interactive:hover {
+  transform: translateY(-1.5px);
+}
+
+:root[data-surface='glass'] .glass-interactive:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* --- ACCESSIBILITY: PREFERS-REDUCED-TRANSPARENCY FALLBACK --- */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-surface='glass'] .sanctuary-chrome,
+  :root[data-surface='glass'] .sanctuary-surface,
+  :root[data-surface='glass'] .sanctuary-elevated,
+  :root[data-surface='glass'] .sanctuary-subtle {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--surface-solid) !important;
+    background-image: none !important;
+    border-color: var(--border-strong) !important;
+  }
+
+  :root[data-surface='glass'] .sanctuary-chrome::before,
+  :root[data-surface='glass'] .sanctuary-surface::before {
+    display: none;
+  }
 }
 
 /* 2. WARM PAPER: Tactile matte handmade stationery elevation & faint ruled letter lines */
+:root[data-surface='paper'] .sanctuary-chrome,
 :root[data-surface='paper'] .sanctuary-surface {
+  background-color: var(--surface-primary);
   box-shadow:
-    0 14px 32px -18px rgba(45, 34, 24, 0.16),
+    0 14px 32px -18px rgba(45, 34, 24, 0.18),
     0 2px 6px -2px rgba(45, 34, 24, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
+:root.dark[data-surface='paper'] .sanctuary-chrome,
 :root.dark[data-surface='paper'] .sanctuary-surface {
   box-shadow:
     0 18px 36px -14px rgba(0, 0, 0, 0.52),
@@ -167,8 +310,10 @@
 }
 
 /* 3. MINIMAL: Refined gallery precision, crisp hairlines, calm flat depth */
+:root[data-surface='minimal'] .sanctuary-chrome,
 :root[data-surface='minimal'] .sanctuary-surface {
-  box-shadow: 0 2px 10px -6px rgba(18, 22, 28, 0.08);
+  background-color: var(--surface-primary);
+  box-shadow: 0 2px 10px -6px rgba(18, 22, 28, 0.09);
 }
 
 :root[data-surface='paper'] .journal-ruled-paper {
@@ -514,7 +659,22 @@
 .animate-heart-rise { animation: heart-rise 2.2s ease-in-out infinite; }
 .animate-steam-1 { animation: steam-rise 2.4s ease-in-out infinite; }
 .animate-steam-2 { animation: steam-rise 2.4s ease-in-out 0.9s infinite; }
+@keyframes ken-burns-drift {
+  0% { transform: scale(1.03) translate3d(0%, 0%, 0); }
+  50% { transform: scale(1.085) translate3d(-1.4%, -1.1%, 0); }
+  100% { transform: scale(1.03) translate3d(0%, 0%, 0); }
+}
+
+@keyframes cloud-drift {
+  0% { transform: translate3d(-8%, 0px, 0); opacity: 0.28; }
+  50% { transform: translate3d(38%, -6px, 0); opacity: 0.56; }
+  100% { transform: translate3d(-8%, 0px, 0); opacity: 0.28; }
+}
+
+.animate-ken-burns { animation: ken-burns-drift 34s ease-in-out infinite; will-change: transform; }
+.animate-cloud-drift { animation: cloud-drift 38s ease-in-out infinite; will-change: transform; }
 .animate-twinkle { animation: twinkle 3.2s ease-in-out infinite; }
 .animate-firefly { animation: firefly-float 8.2s ease-in-out infinite; }
 .animate-fade-up { animation: fade-up-soft 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
 
