@@ -26,6 +26,7 @@ import {
   WindNightIcon,
   YoutubePlayIcon,
 } from './CustomIcons';
+import { IosLiquidGlass } from './IosLiquidGlass';
 
 export const FEATURED_PHONE_NUMBER_TRACK: MusicSearchItem = {
   videoId: 'Sl9_iXdaBEQ',
@@ -888,36 +889,44 @@ export function MusicPlayerShell({
           }}
         >
           <div
-            className={`sanctuary-surface animate-fade-up flex w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-[26px] ${
+            className={`ios26-shell ios26-glass animate-fade-up relative flex w-full max-w-2xl flex-col overflow-hidden rounded-t-[30px] sm:rounded-[30px] ${
               isAnyAudioPlaying ? 'mb-[84px] max-h-[calc(86dvh-84px)] sm:mb-[76px] sm:max-h-[calc(86dvh-76px)]' : 'max-h-[86dvh]'
             }`}
           >
-            {/* Mobile grab handle */}
-            <div className="flex shrink-0 justify-center pt-2.5 sm:hidden" aria-hidden="true">
-              <div className="h-1.5 w-11 rounded-full bg-[var(--border-strong)]" />
-            </div>
+            {/* 5-Layer Apple iOS 26 Optical Glass Stack (auto-hidden on Paper/Minimal surfaces) */}
+            <span aria-hidden="true" className="ios26-optics ios26-layer-backdrop pointer-events-none absolute inset-0 z-0 rounded-t-[30px] sm:rounded-[30px]" />
+            <span aria-hidden="true" className="ios26-optics ios26-layer-multiply pointer-events-none absolute inset-0 z-10 rounded-t-[30px] sm:rounded-[30px]" />
+            <span aria-hidden="true" className="ios26-optics ios26-layer-specular pointer-events-none absolute inset-0 z-10 rounded-t-[30px] sm:rounded-[30px]" />
+            <span aria-hidden="true" className="ios26-optics ios26-layer-halo pointer-events-none absolute inset-0 z-10 rounded-t-[30px] sm:rounded-[30px]" />
+            <span aria-hidden="true" className="ios26-optics ios26-layer-meniscus pointer-events-none absolute inset-[5px] z-10 rounded-t-[25px] sm:rounded-[25px]" />
 
-            {/* Sticky Top Header — ALWAYS accessible on mobile */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-5 py-3.5 sm:px-6 sm:py-4">
-              <div className="min-w-0">
-                <h2 className="font-display truncate text-lg font-semibold text-[var(--ink-primary)] sm:text-[19px]">
-                  เสียงและเพลงผ่อนคลาย
-                </h2>
-                <p className="mt-0.5 truncate text-[12.5px] text-[var(--ink-secondary)]">
-                  ค้นหาเพลง YouTube ได้ทันที หรือเปิดเพลงผ่อนคลายในตัวแบบไม่มีโฆษณา
-                </p>
+            <div className="relative z-20 flex min-h-0 flex-1 flex-col">
+              {/* Mobile grab handle */}
+              <div className="flex shrink-0 justify-center pt-2.5 sm:hidden" aria-hidden="true">
+                <div className="h-1.5 w-11 rounded-full bg-[var(--border-strong)]" />
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="ปิดหน้าต่างเครื่องเล่นเพลง"
-                className="sanctuary-subtle inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-              >
-                <CloseXIcon className="h-4 w-4" />
-                <span>ปิด</span>
-              </button>
-            </div>
+              {/* Sticky Top Header — ALWAYS accessible on mobile */}
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-5 py-3.5 sm:px-6 sm:py-4">
+                <div className="min-w-0">
+                  <h2 className="font-display truncate text-lg font-semibold text-[var(--ink-primary)] sm:text-[19px]">
+                    เสียงและเพลงผ่อนคลาย
+                  </h2>
+                  <p className="mt-0.5 truncate text-[12.5px] text-[var(--ink-secondary)]">
+                    ค้นหาเพลง YouTube ได้ทันที หรือเปิดเพลงผ่อนคลายในตัวแบบไม่มีโฆษณา
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="ปิดหน้าต่างเครื่องเล่นเพลง"
+                  className="ios26-pill-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                >
+                  <CloseXIcon className="h-4 w-4" />
+                  <span>ปิด</span>
+                </button>
+              </div>
 
             {/* 2-Tab Switcher */}
             <div className="shrink-0 border-b border-[var(--border-hairline)] px-5 py-3 sm:px-6">
@@ -1420,6 +1429,7 @@ export function MusicPlayerShell({
                 </div>
               )}
             </div>
+            </div>
           </div>
         </div>
       )}
@@ -1432,7 +1442,11 @@ export function MusicPlayerShell({
         <div
           className={
             showMiniVideo
-              ? 'fixed right-3 bottom-[92px] z-[80] w-[224px] overflow-hidden rounded-[18px] border border-white/20 bg-black shadow-2xl sm:right-5 sm:bottom-[92px] sm:w-[280px]'
+              ? `fixed right-3 z-[80] w-[224px] overflow-hidden rounded-[22px] border border-white/30 bg-black shadow-2xl transition-[bottom] duration-200 sm:right-5 sm:w-[280px] ${
+                  isOpen
+                    ? 'bottom-[92px] lg:bottom-[94px]'
+                    : 'bottom-[calc(162px+env(safe-area-inset-bottom))] lg:bottom-[94px]'
+                }`
               : 'pointer-events-none fixed -right-[9999px] -bottom-[9999px] z-0 h-[1px] w-[1px] overflow-hidden opacity-0'
           }
           aria-hidden={!showMiniVideo}
@@ -1483,192 +1497,203 @@ export function MusicPlayerShell({
         </div>
       )}
 
-      {/* Persistent Bottom Mini-Player Control Bar (Clear Luminous Liquid Glass Chrome) */}
+      {/* Persistent Bottom Mini-Player Control Bar (Apple iOS 26 5-Layer Liquid Glass) */}
       {isAnyAudioPlaying && (
-        <div className="fixed right-3 bottom-3 left-3 z-[70] mx-auto max-w-[1160px] pb-[env(safe-area-inset-bottom)]">
-          <div className="sanctuary-chrome flex flex-col gap-2 rounded-[22px] px-3.5 py-2.5 sm:px-4">
-            {/* Compact inline error / auto-skip notice inside Mini-Bar when modal is closed */}
-            {!isOpen && playerNotice && activeTrack && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2 text-[12px] text-[var(--ink-secondary)]">
-                <span className="min-w-0 flex-1 truncate text-[var(--ink-primary)]">{playerNotice}</span>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleTryAnotherVersion}
-                    className="sanctuary-subtle inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] hover:border-[var(--accent)]"
-                  >
-                    <ResetLoopIcon className="h-3 w-3 text-[var(--accent)]" />
-                    <span>ลองเวอร์ชันอื่น</span>
-                  </button>
-                  <a
-                    href={buildYoutubeWatchUrl(activeTrack)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="sanctuary-subtle inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-[var(--accent)] hover:border-[var(--accent)]"
-                  >
-                    <ExternalLinkIcon className="h-3 w-3" />
-                    <span>เปิดบน YouTube</span>
-                  </a>
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-2.5 sm:gap-3">
-              {/* Track / Preset Info */}
-              <button
-                type="button"
-                onClick={activeTrack ? handleOpenSearchTab : onOpen}
-                className="flex min-h-[42px] min-w-0 flex-1 items-center gap-2.5 text-left"
-              >
-                {activeTrack ? (
-                  <TrackThumbnail
-                    src={activeTrack.thumbnail}
-                    alt={activeTrack.title}
-                    sizeClass="h-10 w-[70px] rounded-[10px]"
-                  />
-                ) : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
-                    <MusicNoteIcon className="h-4 w-4" />
-                  </span>
-                )}
-
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-[var(--ink-primary)] sm:text-[14px]">
-                    {activeTrack
-                      ? activeTrack.title
-                      : `${PRESET_SHORT_LABELS[preset]} · ไม่มีโฆษณา`}
-                  </p>
-                  <p className="truncate text-[11.5px] text-[var(--ink-secondary)] sm:text-[12px]">
-                    {activeTrack
-                      ? `${activeTrack.channel} · ${playbackStatusText}`
-                      : 'เพลงในตัวไม่มีโฆษณา 100% · แตะเพื่อปรับเสียง'}
-                  </p>
-                </div>
-              </button>
-
-              {/* Controls */}
-              {activeTrack ? (
-                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-                  {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
+        <div
+          className={`fixed right-3 left-3 z-[70] mx-auto max-w-[1160px] transition-[bottom] duration-200 ${
+            isOpen
+              ? 'bottom-3 pb-[env(safe-area-inset-bottom)] lg:bottom-4'
+              : 'bottom-[calc(84px+env(safe-area-inset-bottom))] lg:bottom-4 lg:pb-[env(safe-area-inset-bottom)]'
+          }`}
+        >
+          <IosLiquidGlass
+            variant="card"
+            className="rounded-[26px] sm:rounded-[28px]"
+          >
+            <div className="flex flex-col gap-2 px-3.5 py-2.5 sm:px-4">
+              {/* Compact inline error / auto-skip notice inside Mini-Bar when modal is closed */}
+              {!isOpen && playerNotice && activeTrack && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2 text-[12px] text-[var(--ink-secondary)]">
+                  <span className="min-w-0 flex-1 truncate text-[var(--ink-primary)]">{playerNotice}</span>
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={onOpen}
-                      aria-label={`ปิดเพลงอัตโนมัติใน ${formatSleepCountdown(sleepRemainingSec)}`}
-                      title="ตั้งเวลาปิดเพลงอัตโนมัติ"
-                      className="inline-flex h-10 items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[var(--accent)] tabular-nums transition-colors hover:brightness-95"
+                      onClick={handleTryAnotherVersion}
+                      className="ios26-pill-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-[var(--ink-primary)]"
                     >
-                      <SleepTimerIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{formatSleepCountdown(sleepRemainingSec)}</span>
+                      <ResetLoopIcon className="h-3 w-3 text-[var(--accent)]" />
+                      <span>ลองเวอร์ชันอื่น</span>
                     </button>
-                  )}
-                  {/* Play / Pause */}
-                  <button
-                    type="button"
-                    onClick={handleTogglePlayPause}
-                    aria-label={playbackStatus === 'playing' ? 'หยุดเพลงชั่วคราว' : 'เล่นเพลงต่อ'}
-                    title={playbackStatus === 'playing' ? 'หยุดชั่วคราว' : 'เล่น'}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs transition-transform active:scale-[0.95]"
-                  >
-                    {playbackStatus === 'loading' ? (
-                      <SpinnerRingIcon className="h-4 w-4" />
-                    ) : playbackStatus === 'playing' ? (
-                      <PauseBarsIcon className="h-4 w-4" />
-                    ) : (
-                      <PlayTriangleIcon className="h-4 w-4" />
-                    )}
-                  </button>
-
-                  {/* Next Track */}
-                  <button
-                    type="button"
-                    onClick={handleNextTrack}
-                    aria-label="เพลงถัดไป"
-                    title="เพลงถัดไป"
-                    className="sanctuary-subtle inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)]"
-                  >
-                    <SkipNextIcon className="h-4 w-4" />
-                  </button>
-
-                  {/* Show / Hide Mini Video Preview */}
-                  <button
-                    type="button"
-                    onClick={() => setShowMiniVideo((prev) => !prev)}
-                    aria-label={showMiniVideo ? 'ซ่อนจอวิดีโอเล็ก' : 'แสดงจอวิดีโอเล็ก'}
-                    title={showMiniVideo ? 'ซ่อนจอวิดีโอเล็ก' : 'แสดงจอวิดีโอเล็ก'}
-                    className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium whitespace-nowrap transition-colors sm:px-3 ${
-                      showMiniVideo
-                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                        : 'sanctuary-subtle text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    {showMiniVideo ? (
-                      <VideoHideIcon className="h-4 w-4" />
-                    ) : (
-                      <VideoFrameIcon className="h-4 w-4" />
-                    )}
-                    <span className="hidden md:inline">
-                      {showMiniVideo ? 'ซ่อนจอวิดีโอ' : 'แสดงจอวิดีโอ'}
-                    </span>
-                  </button>
-
-                  {/* Search Other Songs */}
-                  <button
-                    type="button"
-                    onClick={handleOpenSearchTab}
-                    aria-label="ค้นหาเพลงอื่น"
-                    title="ค้นหาเพลงอื่น"
-                    className="sanctuary-subtle inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)] sm:px-3"
-                  >
-                    <SearchLensIcon className="h-4 w-4 text-[var(--accent)]" />
-                    <span className="hidden sm:inline">ค้นหาเพลงอื่น</span>
-                  </button>
-
-                  {/* Close / Stop Music */}
-                  <button
-                    type="button"
-                    onClick={handleStopAll}
-                    aria-label="ปิดเพลง"
-                    title="ปิดเพลง"
-                    className="sanctuary-subtle inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink-primary)] transition-colors hover:border-[var(--border-strong)]"
-                  >
-                    <CloseXIcon className="h-4 w-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
-                    <button
-                      type="button"
-                      onClick={onOpen}
-                      aria-label={`ปิดเพลงอัตโนมัติใน ${formatSleepCountdown(sleepRemainingSec)}`}
-                      title="ตั้งเวลาปิดเพลงอัตโนมัติ"
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-[var(--accent)] tabular-nums transition-colors hover:brightness-95"
+                    <a
+                      href={buildYoutubeWatchUrl(activeTrack)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ios26-pill-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap text-[var(--accent)]"
                     >
-                      <SleepTimerIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{formatSleepCountdown(sleepRemainingSec)}</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onOpen}
-                    aria-label="เปิดเครื่องเล่นเพลง"
-                    className="sanctuary-subtle inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
-                  >
-                    <ChevronUpIcon className="h-3.5 w-3.5" />
-                    <span>เปิดเครื่องเล่น</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleStopAll}
-                    aria-label="ปิดเพลง"
-                    className="sanctuary-subtle inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
-                  >
-                    <CloseXIcon className="h-4 w-4" />
-                  </button>
+                      <ExternalLinkIcon className="h-3 w-3" />
+                      <span>เปิดบน YouTube</span>
+                    </a>
+                  </div>
                 </div>
               )}
+
+              <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+                {/* Track / Preset Info */}
+                <button
+                  type="button"
+                  onClick={activeTrack ? handleOpenSearchTab : onOpen}
+                  className="flex min-h-[42px] min-w-0 flex-1 items-center gap-2.5 text-left"
+                >
+                  {activeTrack ? (
+                    <TrackThumbnail
+                      src={activeTrack.thumbnail}
+                      alt={activeTrack.title}
+                      sizeClass="h-10 w-[70px] rounded-[12px]"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
+                      <MusicNoteIcon className="h-4 w-4" />
+                    </span>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-[var(--ink-primary)] sm:text-[14px]">
+                      {activeTrack
+                        ? activeTrack.title
+                        : `${PRESET_SHORT_LABELS[preset]} · ไม่มีโฆษณา`}
+                    </p>
+                    <p className="truncate text-[11.5px] text-[var(--ink-secondary)] sm:text-[12px]">
+                      {activeTrack
+                        ? `${activeTrack.channel} · ${playbackStatusText}`
+                        : 'เพลงในตัวไม่มีโฆษณา 100% · แตะเพื่อปรับเสียง'}
+                    </p>
+                  </div>
+                </button>
+
+                {/* Controls */}
+                {activeTrack ? (
+                  <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                    {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
+                      <button
+                        type="button"
+                        onClick={onOpen}
+                        aria-label={`ปิดเพลงอัตโนมัติใน ${formatSleepCountdown(sleepRemainingSec)}`}
+                        title="ตั้งเวลาปิดเพลงอัตโนมัติ"
+                        className="inline-flex h-10 items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[var(--accent)] tabular-nums transition-colors hover:brightness-95"
+                      >
+                        <SleepTimerIcon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{formatSleepCountdown(sleepRemainingSec)}</span>
+                      </button>
+                    )}
+                    {/* Play / Pause */}
+                    <button
+                      type="button"
+                      onClick={handleTogglePlayPause}
+                      aria-label={playbackStatus === 'playing' ? 'หยุดเพลงชั่วคราว' : 'เล่นเพลงต่อ'}
+                      title={playbackStatus === 'playing' ? 'หยุดชั่วคราว' : 'เล่น'}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm transition-transform active:scale-[0.95]"
+                    >
+                      {playbackStatus === 'loading' ? (
+                        <SpinnerRingIcon className="h-4 w-4" />
+                      ) : playbackStatus === 'playing' ? (
+                        <PauseBarsIcon className="h-4 w-4" />
+                      ) : (
+                        <PlayTriangleIcon className="h-4 w-4" />
+                      )}
+                    </button>
+
+                    {/* Next Track */}
+                    <button
+                      type="button"
+                      onClick={handleNextTrack}
+                      aria-label="เพลงถัดไป"
+                      title="เพลงถัดไป"
+                      className="ios26-pill-btn inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink-primary)] transition-all active:scale-[0.95]"
+                    >
+                      <SkipNextIcon className="h-4 w-4" />
+                    </button>
+
+                    {/* Show / Hide Mini Video Preview */}
+                    <button
+                      type="button"
+                      onClick={() => setShowMiniVideo((prev) => !prev)}
+                      aria-label={showMiniVideo ? 'ซ่อนจอวิดีโอเล็ก' : 'แสดงจอวิดีโอเล็ก'}
+                      title={showMiniVideo ? 'ซ่อนจอวิดีโอเล็ก' : 'แสดงจอวิดีโอเล็ก'}
+                      className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap transition-all sm:px-3 ${
+                        showMiniVideo
+                          ? 'ios26-pill-btn ios26-pill-btn-active text-[var(--accent)]'
+                          : 'ios26-pill-btn text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      {showMiniVideo ? (
+                        <VideoHideIcon className="h-4 w-4" />
+                      ) : (
+                        <VideoFrameIcon className="h-4 w-4" />
+                      )}
+                      <span className="hidden md:inline">
+                        {showMiniVideo ? 'ซ่อนจอวิดีโอ' : 'แสดงจอวิดีโอ'}
+                      </span>
+                    </button>
+
+                    {/* Search Other Songs */}
+                    <button
+                      type="button"
+                      onClick={handleOpenSearchTab}
+                      aria-label="ค้นหาเพลงอื่น"
+                      title="ค้นหาเพลงอื่น"
+                      className="ios26-pill-btn inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all sm:px-3"
+                    >
+                      <SearchLensIcon className="h-4 w-4 text-[var(--accent)]" />
+                      <span className="hidden sm:inline">ค้นหาเพลงอื่น</span>
+                    </button>
+
+                    {/* Close / Stop Music */}
+                    <button
+                      type="button"
+                      onClick={handleStopAll}
+                      aria-label="ปิดเพลง"
+                      title="ปิดเพลง"
+                      className="ios26-pill-btn inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink-primary)] transition-all active:scale-[0.95]"
+                    >
+                      <CloseXIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
+                      <button
+                        type="button"
+                        onClick={onOpen}
+                        aria-label={`ปิดเพลงอัตโนมัติใน ${formatSleepCountdown(sleepRemainingSec)}`}
+                        title="ตั้งเวลาปิดเพลงอัตโนมัติ"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-[var(--accent)] tabular-nums transition-colors hover:brightness-95"
+                      >
+                        <SleepTimerIcon className="h-3.5 w-3.5 shrink-0" />
+                        <span>{formatSleepCountdown(sleepRemainingSec)}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={onOpen}
+                      aria-label="เปิดเครื่องเล่นเพลง"
+                      className="ios26-pill-btn inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)]"
+                    >
+                      <ChevronUpIcon className="h-3.5 w-3.5" />
+                      <span>เปิดเครื่องเล่น</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleStopAll}
+                      aria-label="ปิดเพลง"
+                      className="ios26-pill-btn inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[var(--ink-primary)]"
+                    >
+                      <CloseXIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </IosLiquidGlass>
         </div>
       )}
     </>

@@ -22,17 +22,16 @@ import {
   LoveLetterIcon,
   MemoryBookIcon,
   MicVoiceIcon,
-  MusicNoteIcon,
-  PaletteLightIcon,
   PhoneCareIcon,
   ResetLoopIcon,
   SendPaperPlaneIcon,
   SpinnerRingIcon,
   UserProfileIcon,
-  VolumeOnIcon,
 } from './components/CustomIcons';
 import { EncouragementCardModal } from './components/EncouragementCardModal';
 import { HugOverlay } from './components/HugOverlay';
+import { IosFloatingDock, type DockTabId } from './components/IosFloatingDock';
+import { IosLiquidGlass } from './components/IosLiquidGlass';
 import { LiquidGlassFilters } from './components/LiquidGlassFilters';
 import { LivingThemeBackdrop } from './components/LivingThemeBackdrop';
 import { MemoryModal } from './components/MemoryModal';
@@ -1495,6 +1494,31 @@ export default function App() {
   };
 
   const isAnyMusicActive = audioPreset !== 'off' || hasActiveYoutube;
+  const activeDockTab: DockTabId = isMemoryModalOpen
+    ? 'memory'
+    : isMusicOpen
+      ? 'music'
+      : isThemeStudioOpen
+        ? 'theme'
+        : isAdmin && isAdminPanelOpen
+          ? 'admin'
+          : 'chat';
+
+  const handleSelectDockTab = (tab: DockTabId) => {
+    setIsAccountMenuOpen(false);
+    if (tab === 'chat') {
+      setIsMemoryModalOpen(false);
+      setIsMusicOpen(false);
+      setIsThemeStudioOpen(false);
+      setIsAdminPanelOpen(false);
+      return;
+    }
+    setIsMemoryModalOpen(tab === 'memory');
+    setIsMusicOpen(tab === 'music');
+    setIsThemeStudioOpen(tab === 'theme');
+    setIsAdminPanelOpen(tab === 'admin' && isAdmin);
+  };
+
   const accountShortName =
     userProfile.nickname.trim() ||
     authUser?.displayName?.split(/\s+/)[0] ||
@@ -1514,59 +1538,85 @@ export default function App() {
         lightIntensity={themeConfig.lightIntensity}
       />
 
-      {/* CLEAN MINIMAL HEADER: Brand (left) + Google / Memory / Music / Theme (right) */}
-      <header className="sticky top-0 z-30 mx-auto w-full max-w-[1220px] px-3 pt-3 sm:px-8 sm:pt-4">
-        <div className="sanctuary-chrome flex items-center justify-between gap-2 rounded-[22px] px-3 py-2 sm:px-5 sm:py-2.5">
-          {/* Brand Mark */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] border border-[var(--accent-border)] bg-[var(--accent-soft)] sm:h-9 sm:w-9 sm:rounded-[12px]">
-              <BrandCloudSealIcon className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
-            </span>
-            <h1 className="font-display text-[16px] leading-tight font-semibold tracking-tight whitespace-nowrap text-[var(--ink-primary)] sm:text-[18.5px]">
-              บ้านพักใจ
-            </h1>
-          </div>
+      {/* ULTRA-CLEAN iOS 26 FLOATING HEADER:
+          - Mobile (<1024px): Only 2 spacious Liquid Glass capsules (Brand left + Google Account right)
+          - Desktop (>=1024px): Brand capsule (left) + Floating Liquid Glass Capsule Dock (center) + Account capsule (right) */}
+      <header className="sticky top-0 z-30 mx-auto w-full max-w-[1240px] px-3 pt-3 sm:px-8 sm:pt-4">
+        <div className="flex items-center justify-between gap-2.5 lg:gap-5">
+          {/* Left Capsule: Brand Mark */}
+          <IosLiquidGlass
+            variant="capsule"
+            className="h-[50px] shrink-0 sm:h-[54px]"
+          >
+            <div className="flex h-full items-center gap-2.5 px-3.5 sm:px-4.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/50 bg-[var(--accent-soft)] shadow-xs dark:border-white/30">
+                <BrandCloudSealIcon className="h-5 w-5" />
+              </span>
+              <h1 className="font-display text-[16px] leading-tight font-semibold tracking-tight whitespace-nowrap text-[var(--ink-primary)] dark:text-white sm:text-[18px]">
+                บ้านพักใจ
+              </h1>
+            </div>
+          </IosLiquidGlass>
 
-          {/* Right Controls: Google Auth, Memory Book, Music, Theme */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Center Floating iOS 26 Liquid Glass Capsule Dock (Desktop >= 1024px) */}
+          <IosFloatingDock
+            activeTab={activeDockTab}
+            onSelectTab={handleSelectDockTab}
+            isMusicActive={isAnyMusicActive}
+            isAdmin={isAdmin}
+            hasAdminUnread={hasAdminUnread}
+            memoryCount={memories.length}
+            className={`hidden shrink-0 lg:block ${
+              isAdmin ? 'w-[450px] xl:w-[490px]' : 'w-[380px] xl:w-[420px]'
+            }`}
+          />
+
+          {/* Right Capsule: Google Account / Sign-In (Dropdown rendered outside overflow-hidden glass shell) */}
+          <div className="shrink-0">
             {authUser ? (
               <div ref={accountMenuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsAccountMenuOpen((o) => !o)}
-                  aria-expanded={isAccountMenuOpen}
-                  aria-haspopup="menu"
-                  aria-label="เมนูบัญชี Google"
-                  className="sanctuary-subtle glass-interactive inline-flex h-10 items-center gap-1.5 rounded-full px-2 py-1 text-[13px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:px-3"
+                <IosLiquidGlass
+                  variant="capsule"
+                  interactive
+                  className="h-[50px] sm:h-[54px]"
                 >
-                  {safeAvatarUrl ? (
-                    <img
-                      src={safeAvatarUrl}
-                      alt={accountShortName}
-                      referrerPolicy="no-referrer"
-                      onError={() => setAvatarLoadError(true)}
-                      className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-[var(--border-strong)]"
-                    />
-                  ) : (
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <UserProfileIcon className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                  <span className="hidden max-w-[96px] truncate sm:inline">{accountShortName}</span>
-                  <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsAccountMenuOpen((o) => !o)}
+                    aria-expanded={isAccountMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label="เมนูบัญชี Google"
+                    className="flex h-full cursor-pointer items-center gap-2 px-3 text-[13px] font-medium text-[var(--ink-primary)] dark:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)] sm:px-4"
+                  >
+                    {safeAvatarUrl ? (
+                      <img
+                        src={safeAvatarUrl}
+                        alt={accountShortName}
+                        referrerPolicy="no-referrer"
+                        onError={() => setAvatarLoadError(true)}
+                        className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-white/55"
+                      />
+                    ) : (
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)] dark:text-white">
+                        <UserProfileIcon className="h-4 w-4" />
+                      </span>
+                    )}
+                    <span className="max-w-[92px] truncate sm:max-w-[116px]">{accountShortName}</span>
+                    <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                  </button>
+                </IosLiquidGlass>
 
                 {isAccountMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-64 rounded-[20px] border border-[#DFCEBA] bg-[#FAF5EA] p-2 text-[#2C241E] shadow-xl dark:border-white/15 dark:bg-[#192031] dark:text-[#F5EFE6]"
+                    className="animate-fade-up absolute right-0 mt-2.5 w-64 rounded-[24px] border border-[#DFCEBA] bg-[#FAF5EA]/96 p-2 text-[#2C241E] shadow-2xl backdrop-blur-xl dark:border-white/25 dark:bg-[#161D2E]/95 dark:text-white"
                   >
-                    <div className="border-b border-[#E5D6C3] px-3 py-2.5 dark:border-white/12">
+                    <div className="border-b border-[#E5D6C3] px-3 py-2.5 dark:border-white/15">
                       <p className="truncate font-display text-[14.5px] font-semibold">
                         {authUser.displayName || accountShortName}
                       </p>
                       {authUser.email && (
-                        <p className="truncate text-[12px] text-[#6A5A4E] dark:text-[#A9B7CE]">
+                        <p className="truncate text-[12px] text-[#6A5A4E] dark:text-white/70">
                           {authUser.email}
                         </p>
                       )}
@@ -1584,7 +1634,7 @@ export default function App() {
                           setIsAccountMenuOpen(false);
                           setIsProfileModalOpen(true);
                         }}
-                        className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-[#242B3D]"
+                        className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-white/10"
                       >
                         <UserProfileIcon className="h-4 w-4 text-[var(--accent)]" />
                         <span>ชื่อเล่นและสไตล์การคุย</span>
@@ -1597,7 +1647,7 @@ export default function App() {
                           setIsAccountMenuOpen(false);
                           setIsMemoryModalOpen(true);
                         }}
-                        className="flex min-h-[42px] w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-[#242B3D]"
+                        className="flex min-h-[42px] w-full items-center justify-between rounded-[14px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-white/10"
                       >
                         <span className="flex items-center gap-2.5">
                           <MemoryBookIcon className="h-4 w-4 text-[var(--accent)]" />
@@ -1616,7 +1666,7 @@ export default function App() {
                             setIsAccountMenuOpen(false);
                             setIsAdminPanelOpen(true);
                           }}
-                          className="flex min-h-[42px] w-full items-center justify-between rounded-[12px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-[#242B3D]"
+                          className="flex min-h-[42px] w-full items-center justify-between rounded-[14px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#EFE6D5] dark:hover:bg-white/10"
                         >
                           <span className="flex items-center gap-2.5">
                             <AdminCareIcon className="h-4 w-4 text-[var(--accent)]" />
@@ -1635,7 +1685,7 @@ export default function App() {
                         type="button"
                         role="menuitem"
                         onClick={handleSignOut}
-                        className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-left text-[13.5px] font-medium text-[#A43C2E] transition-colors hover:bg-[#FDF1EE] dark:text-[#FFB4A7] dark:hover:bg-[#3A2224]"
+                        className="flex min-h-[42px] w-full items-center gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13.5px] font-medium text-[#A43C2E] transition-colors hover:bg-[#FDF1EE] dark:text-[#FFB4A7] dark:hover:bg-[#3A2224]"
                       >
                         <LogOutIcon className="h-4 w-4" />
                         <span>ออกจากระบบ</span>
@@ -1645,91 +1695,29 @@ export default function App() {
                 )}
               </div>
             ) : (
-              <button
-                type="button"
-                disabled={isAuthLoading}
-                onClick={handleGoogleSignIn}
-                aria-label="เข้าสู่ระบบด้วย Google"
-                title="เข้าสู่ระบบด้วย Google"
-                className="sanctuary-elevated glass-interactive inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:px-3.5 sm:text-[13px]"
+              <IosLiquidGlass
+                variant="capsule"
+                interactive
+                className="h-[50px] sm:h-[54px]"
               >
-                {isAuthLoading ? (
-                  <SpinnerRingIcon className="h-4 w-4 text-[var(--accent)]" />
-                ) : (
-                  <GoogleGIcon className="h-4 w-4 shrink-0" />
-                )}
-                <span className="hidden md:inline">เข้าสู่ระบบ Google</span>
-                <span className="hidden min-[380px]:inline md:hidden">ล็อกอิน</span>
-              </button>
+                <button
+                  type="button"
+                  disabled={isAuthLoading}
+                  onClick={handleGoogleSignIn}
+                  aria-label="เข้าสู่ระบบด้วย Google"
+                  title="เข้าสู่ระบบด้วย Google"
+                  className="flex h-full cursor-pointer items-center justify-center gap-2 px-3.5 text-[13px] font-semibold whitespace-nowrap text-[var(--ink-primary)] disabled:opacity-60 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)] sm:px-4.5"
+                >
+                  {isAuthLoading ? (
+                    <SpinnerRingIcon className="h-4 w-4 text-[var(--accent)]" />
+                  ) : (
+                    <GoogleGIcon className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="hidden sm:inline">เข้าสู่ระบบ Google</span>
+                  <span className="sm:hidden">เข้าสู่ระบบ</span>
+                </button>
+              </IosLiquidGlass>
             )}
-
-            {/* Strict Admin-Only Button (ONLY visible to verified xox89m97@gmail.com) */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setIsAdminPanelOpen(true)}
-                aria-label={hasAdminUnread ? 'แอดมิน (มีข้อความใหม่)' : 'แอดมิน'}
-                title="ห้องดูแลแอดมิน"
-                className="sanctuary-subtle glass-interactive relative inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:px-3.5"
-              >
-                <AdminCareIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-                <span className="hidden sm:inline">แอดมิน</span>
-                {hasAdminUnread && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[var(--accent)] ring-2 ring-[var(--bg-canvas)] sm:static sm:ring-0"
-                  />
-                )}
-              </button>
-            )}
-
-            {/* Memory Book */}
-            <button
-              type="button"
-              onClick={() => setIsMemoryModalOpen(true)}
-              aria-label={`ความทรงจำ (${memories.length} รายการ)`}
-              title="ความทรงจำ"
-              className="sanctuary-subtle glass-interactive inline-flex h-10 min-w-[40px] items-center justify-center gap-1 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:gap-1.5 sm:px-3.5"
-            >
-              <MemoryBookIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-              <span className="hidden sm:inline">ความทรงจำ</span>
-              <span className="text-[12px] font-semibold text-[var(--accent)] tabular-nums">
-                {memories.length}
-              </span>
-            </button>
-
-            {/* Music */}
-            <button
-              type="button"
-              onClick={() => setIsMusicOpen((o) => !o)}
-              aria-label="เพลง"
-              aria-pressed={isAnyMusicActive}
-              title="เพลง"
-              className={`glass-interactive inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full border py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:px-3.5 ${
-                isAnyMusicActive
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
-                  : 'sanctuary-subtle text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
-              }`}
-            >
-              {isAnyMusicActive ? (
-                <VolumeOnIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-              ) : (
-                <MusicNoteIcon className="h-4 w-4 shrink-0" />
-              )}
-              <span className="hidden sm:inline">เพลง</span>
-            </button>
-
-            {/* Theme */}
-            <button
-              type="button"
-              onClick={() => setIsThemeStudioOpen(true)}
-              aria-label="ธีม"
-              title="ธีม"
-              className="sanctuary-subtle glass-interactive inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:px-3.5"
-            >
-              <PaletteLightIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-              <span className="hidden sm:inline">ธีม</span>
-            </button>
           </div>
         </div>
 
@@ -1737,7 +1725,7 @@ export default function App() {
         {authError && !isProfileModalOpen && !isMemoryModalOpen && (
           <div
             role="alert"
-            className="mt-2 flex items-center justify-between gap-3 rounded-[16px] border border-[#D98B7C] bg-[#FDF1EE] px-4 py-2.5 text-[13px] text-[#7E2D22] shadow-sm dark:border-[#E28D7D]/40 dark:bg-[#3A2224] dark:text-[#FFD6CE]"
+            className="mt-2.5 flex items-center justify-between gap-3 rounded-[20px] border border-[#D98B7C] bg-[#FDF1EE]/95 px-4 py-2.5 text-[13px] text-[#7E2D22] shadow-sm backdrop-blur-md dark:border-[#E28D7D]/45 dark:bg-[#3A2224]/95 dark:text-[#FFD6CE]"
           >
             <span>{authError}</span>
             <button
@@ -1752,278 +1740,285 @@ export default function App() {
         )}
       </header>
 
-      {/* MAIN CHAT-FIRST SANCTUARY (Spacious, Calm, Liquid Glass) */}
+      {/* MAIN CHAT-FIRST SANCTUARY (Spacious, Calm, Apple iOS 26 Liquid Glass) */}
       <main
-        className={`mx-auto w-full max-w-[1220px] flex-1 px-3 pt-4 sm:px-8 sm:pt-6 ${
-          isAnyMusicActive ? 'pb-24' : 'pb-6 sm:pb-8'
+        className={`mx-auto w-full max-w-[1240px] flex-1 px-3 pt-3.5 sm:px-8 sm:pt-5 ${
+          isAnyMusicActive ? 'pb-[176px] lg:pb-24' : 'pb-[98px] lg:pb-8'
         }`}
       >
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[368px_1fr] lg:gap-7">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[372px_1fr] lg:gap-7">
           {/* =================================================================
               MOBILE COLLAPSIBLE COMPANION BAR (< 1024px)
               ================================================================= */}
           <div className="lg:hidden">
-            <div className="sanctuary-surface rounded-[22px] p-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="sanctuary-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
-                    <CompanionMascot
+            <IosLiquidGlass variant="card" className="rounded-[28px]">
+              <div className="p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="ios26-pill-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+                      <CompanionMascot
+                        characterId={character.id}
+                        characterName={activeCompanionName}
+                        emotion={emotion}
+                        isThinking={isReplying}
+                        size="xs"
+                        interactive
+                        compactPetBubble
+                        onPet={handlePetHead}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-display truncate text-[15px] font-semibold text-[var(--ink-primary)] dark:text-white">
+                        {activeCompanionName}
+                      </p>
+                      {petReply && (
+                        <p className="truncate text-[12px] text-[var(--ink-secondary)] dark:text-white/80">
+                          {petReply}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleOpenHug}
+                      aria-label="กอด"
+                      className="ios26-pill-btn glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--accent)] dark:text-white"
+                    >
+                      <HugArmsIcon className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileStageExpanded((e) => !e)}
+                      aria-expanded={isMobileStageExpanded}
+                      className="ios26-pill-btn glass-interactive inline-flex min-h-[40px] items-center gap-1 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] dark:text-white"
+                    >
+                      <span>{isMobileStageExpanded ? 'ย่อ' : 'เวทีน้อง'}</span>
+                      {isMobileStageExpanded ? (
+                        <ChevronUpIcon className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDownIcon className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {isMobileStageExpanded && (
+                  <div className="animate-fade-up mt-3 border-t border-[var(--border-hairline)] pt-3">
+                    <CompanionStage
                       characterId={character.id}
                       characterName={activeCompanionName}
                       emotion={emotion}
                       isThinking={isReplying}
-                      size="xs"
-                      interactive
-                      compactPetBubble
+                      petReply={petReply}
                       onPet={handlePetHead}
+                      sfxEnabled={charSfxEnabled}
+                      onToggleSfx={handleToggleCharSfx}
+                      compact
                     />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-display truncate text-[15px] font-semibold text-[var(--ink-primary)]">
-                      {activeCompanionName}
+
+                    <div
+                      role="group"
+                      aria-label="เลือกตัวละคร"
+                      className="mt-3 grid grid-cols-4 gap-2"
+                    >
+                      {CHARACTER_PROFILES.map((item) => {
+                        const active = item.id === character.id;
+                        const stampName = getCompanionDisplayName(item.id, companionNames);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => handleSelectCharacter(item.id)}
+                            aria-pressed={active}
+                            className={`glass-interactive flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-1.5 text-[12px] font-medium transition-all ${
+                              active
+                                ? 'ios26-pill-btn-active text-[var(--ink-primary)] dark:text-white'
+                                : 'ios26-pill-btn text-[var(--ink-secondary)] dark:text-white/85'
+                            }`}
+                          >
+                            <CharacterAvatarIcon characterId={item.id} className="h-7 w-7" />
+                            <span className="max-w-full truncate">{stampName}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={handleOpenHug}
+                        className="ios26-pill-btn glass-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] dark:text-white"
+                      >
+                        <HugArmsIcon className="h-4 w-4 text-[var(--accent)] dark:text-white" />
+                        <span>กอด</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsBreathingOpen(true)}
+                        className="ios26-pill-btn glass-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] dark:text-white"
+                      >
+                        <BreatheWaveIcon className="h-4 w-4 text-[var(--accent)] dark:text-white" />
+                        <span>หายใจ</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleOpenCard}
+                        className="ios26-pill-btn glass-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] dark:text-white"
+                      >
+                        <LoveLetterIcon className="h-4 w-4 text-[var(--accent)] dark:text-white" />
+                        <span>การ์ด</span>
+                      </button>
+                    </div>
+
+                    {/* Clean Single-Line Comfort Contact */}
+                    <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-[12px] text-[var(--ink-secondary)] dark:text-white/80">
+                      <PhoneCareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                      <span>ไม่สบายใจ โทร</span>
+                      <a
+                        href="tel:0659126024"
+                        className="font-semibold text-[var(--accent)] tabular-nums hover:underline"
+                      >
+                        065-912-6024
+                      </a>
+                      <span aria-hidden="true">·</span>
+                      <a
+                        href="tel:1323"
+                        className="font-medium text-[var(--ink-primary)] tabular-nums hover:underline dark:text-white"
+                      >
+                        สายด่วน 1323
+                      </a>
                     </p>
-                    {petReply && (
-                      <p className="truncate text-[12px] text-[var(--ink-secondary)]">
-                        {petReply}
-                      </p>
-                    )}
                   </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleOpenHug}
-                    aria-label="กอด"
-                    className="sanctuary-subtle inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--accent)]"
-                  >
-                    <HugArmsIcon className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileStageExpanded((e) => !e)}
-                    aria-expanded={isMobileStageExpanded}
-                    className="sanctuary-chrome glass-interactive inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)]"
-                  >
-                    <span>{isMobileStageExpanded ? 'ย่อ' : 'เวทีน้อง'}</span>
-                    {isMobileStageExpanded ? (
-                      <ChevronUpIcon className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDownIcon className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+                )}
               </div>
-
-              {isMobileStageExpanded && (
-                <div className="animate-fade-up mt-3 border-t border-[var(--border-hairline)] pt-3">
-                  <CompanionStage
-                    characterId={character.id}
-                    characterName={activeCompanionName}
-                    emotion={emotion}
-                    isThinking={isReplying}
-                    petReply={petReply}
-                    onPet={handlePetHead}
-                    sfxEnabled={charSfxEnabled}
-                    onToggleSfx={handleToggleCharSfx}
-                    compact
-                  />
-
-                  <div
-                    role="group"
-                    aria-label="เลือกตัวละคร"
-                    className="mt-3 grid grid-cols-4 gap-2"
-                  >
-                    {CHARACTER_PROFILES.map((item) => {
-                      const active = item.id === character.id;
-                      const stampName = getCompanionDisplayName(item.id, companionNames);
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => handleSelectCharacter(item.id)}
-                          aria-pressed={active}
-                          className={`glass-interactive flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-[15px] px-1 py-1.5 text-[12px] font-medium transition-all ${
-                            active
-                              ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
-                              : 'sanctuary-chrome text-[var(--ink-secondary)]'
-                          }`}
-                        >
-                          <CharacterAvatarIcon characterId={item.id} className="h-7 w-7" />
-                          <span className="max-w-full truncate">{stampName}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-2.5 grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleOpenHug}
-                      className="sanctuary-chrome glass-interactive flex min-h-[42px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[12.5px] font-medium text-[var(--ink-primary)]"
-                    >
-                      <HugArmsIcon className="h-4 w-4 text-[var(--accent)]" />
-                      <span>กอด</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsBreathingOpen(true)}
-                      className="sanctuary-chrome glass-interactive flex min-h-[42px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[12.5px] font-medium text-[var(--ink-primary)]"
-                    >
-                      <BreatheWaveIcon className="h-4 w-4 text-[var(--accent)]" />
-                      <span>หายใจ</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleOpenCard}
-                      className="sanctuary-chrome glass-interactive flex min-h-[42px] items-center justify-center gap-1.5 rounded-[14px] px-2 py-2 text-[12.5px] font-medium text-[var(--ink-primary)]"
-                    >
-                      <LoveLetterIcon className="h-4 w-4 text-[var(--accent)]" />
-                      <span>การ์ด</span>
-                    </button>
-                  </div>
-
-                  {/* Clean Single-Line Comfort Contact */}
-                  <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-[12px] text-[var(--ink-secondary)]">
-                    <PhoneCareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                    <span>ไม่สบายใจ โทร</span>
-                    <a
-                      href="tel:0659126024"
-                      className="font-semibold text-[var(--accent)] tabular-nums hover:underline"
-                    >
-                      065-912-6024
-                    </a>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      href="tel:1323"
-                      className="font-medium text-[var(--ink-primary)] tabular-nums hover:underline"
-                    >
-                      สายด่วน 1323
-                    </a>
-                  </p>
-                </div>
-              )}
-            </div>
+            </IosLiquidGlass>
           </div>
 
           {/* =================================================================
-              DESKTOP LEFT COLUMN: AIRY LIVING COMPANION STAGE (368px)
+              DESKTOP LEFT COLUMN: AIRY LIVING COMPANION STAGE (372px)
               ================================================================= */}
-          <aside className="hidden lg:sticky lg:top-[5.75rem] lg:block">
-            <div className="sanctuary-surface rounded-[28px] p-5">
-              {/* Minimal Companion Name */}
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="font-display truncate text-[17.5px] font-semibold text-[var(--ink-primary)]">
-                  {activeCompanionName}
+          <aside className="hidden lg:sticky lg:top-[6.25rem] lg:block">
+            <IosLiquidGlass variant="card" className="rounded-[30px]">
+              <div className="p-5">
+                {/* Minimal Companion Name */}
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <p className="font-display truncate text-[17.5px] font-semibold text-[var(--ink-primary)] dark:text-white">
+                    {activeCompanionName}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsCharacterModalOpen(true)}
+                    aria-label="ดูเพื่อนทั้งหมด"
+                    className="ios26-pill-btn inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-[var(--ink-primary)] transition-colors dark:text-white"
+                  >
+                    <CompanionSwitchIcon className="h-3.5 w-3.5" />
+                    <span>ทั้งหมด</span>
+                  </button>
+                </div>
+
+                {/* Open Interactive Living Stage */}
+                <CompanionStage
+                  characterId={character.id}
+                  characterName={activeCompanionName}
+                  emotion={emotion}
+                  isThinking={isReplying}
+                  petReply={petReply}
+                  onPet={handlePetHead}
+                  sfxEnabled={charSfxEnabled}
+                  onToggleSfx={handleToggleCharSfx}
+                  compact
+                />
+
+                {/* 4 Companion Liquid Glass Capsules */}
+                <div
+                  role="group"
+                  aria-label="เลือกตัวละคร"
+                  className="mt-4 grid grid-cols-4 gap-2"
+                >
+                  {CHARACTER_PROFILES.map((item) => {
+                    const active = item.id === character.id;
+                    const stampName = getCompanionDisplayName(item.id, companionNames);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectCharacter(item.id)}
+                        aria-pressed={active}
+                        className={`glass-interactive flex min-h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-1.5 text-[11.5px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
+                          active
+                            ? 'ios26-pill-btn-active text-[var(--ink-primary)] dark:text-white'
+                            : 'ios26-pill-btn text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] dark:text-white/85 dark:hover:text-white'
+                        }`}
+                      >
+                        <CharacterAvatarIcon characterId={item.id} className="h-7.5 w-7.5" />
+                        <span className="max-w-full truncate">{stampName}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 3 Care Liquid Glass Capsules (กอด · หายใจ · การ์ด) */}
+                <div className="mt-3.5 grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleOpenHug}
+                    className="ios26-pill-btn glass-interactive flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] dark:text-white"
+                  >
+                    <HugArmsIcon className="h-4 w-4 text-[var(--accent)] dark:text-white" />
+                    <span>กอด</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsBreathingOpen(true)}
+                    className="ios26-pill-btn glass-interactive flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] dark:text-white"
+                  >
+                    <BreatheWaveIcon className="h-4 w-4 text-[var(--accent)] dark:text-white" />
+                    <span>หายใจ</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenCard}
+                    className="ios26-pill-btn glass-interactive flex min-h-[46px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] dark:text-white"
+                  >
+                    <LoveLetterIcon className="h-4 w-4 text-[var(--accent)] dark:text-white" />
+                    <span>การ์ด</span>
+                  </button>
+                </div>
+
+                {/* Single Clean Comfort Phone Line */}
+                <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-[var(--border-hairline)] pt-3.5 text-center text-[12px] text-[var(--ink-secondary)] dark:text-white/80">
+                  <PhoneCareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                  <span>ไม่สบายใจ โทร</span>
+                  <a
+                    href="tel:0659126024"
+                    className="font-semibold text-[var(--accent)] tabular-nums hover:underline"
+                  >
+                    065-912-6024
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href="tel:1323"
+                    className="font-medium text-[var(--ink-primary)] tabular-nums hover:underline dark:text-white"
+                  >
+                    สายด่วน 1323
+                  </a>
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setIsCharacterModalOpen(true)}
-                  aria-label="ดูเพื่อนทั้งหมด"
-                  className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-                >
-                  <CompanionSwitchIcon className="h-3.5 w-3.5" />
-                  <span>ทั้งหมด</span>
-                </button>
               </div>
-
-              {/* Open Interactive Living Stage */}
-              <CompanionStage
-                characterId={character.id}
-                characterName={activeCompanionName}
-                emotion={emotion}
-                isThinking={isReplying}
-                petReply={petReply}
-                onPet={handlePetHead}
-                sfxEnabled={charSfxEnabled}
-                onToggleSfx={handleToggleCharSfx}
-                compact
-              />
-
-              {/* 4 Companion Stamps */}
-              <div
-                role="group"
-                aria-label="เลือกตัวละคร"
-                className="mt-4 grid grid-cols-4 gap-1.5"
-              >
-                {CHARACTER_PROFILES.map((item) => {
-                  const active = item.id === character.id;
-                  const stampName = getCompanionDisplayName(item.id, companionNames);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelectCharacter(item.id)}
-                      aria-pressed={active}
-                      className={`glass-interactive flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-[15px] px-1 py-1.5 text-[11.5px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
-                        active
-                          ? 'border-2 border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)] shadow-xs'
-                          : 'sanctuary-chrome text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
-                      }`}
-                    >
-                      <CharacterAvatarIcon characterId={item.id} className="h-7.5 w-7.5" />
-                      <span className="max-w-full truncate">{stampName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 3 Short Care Buttons */}
-              <div className="mt-3.5 grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={handleOpenHug}
-                  className="sanctuary-chrome glass-interactive flex min-h-[48px] items-center justify-center gap-1.5 rounded-[15px] px-2 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
-                >
-                  <HugArmsIcon className="h-4 w-4 text-[var(--accent)]" />
-                  <span>กอด</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsBreathingOpen(true)}
-                  className="sanctuary-chrome glass-interactive flex min-h-[48px] items-center justify-center gap-1.5 rounded-[15px] px-2 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
-                >
-                  <BreatheWaveIcon className="h-4 w-4 text-[var(--accent)]" />
-                  <span>หายใจ</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleOpenCard}
-                  className="sanctuary-chrome glass-interactive flex min-h-[48px] items-center justify-center gap-1.5 rounded-[15px] px-2 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
-                >
-                  <LoveLetterIcon className="h-4 w-4 text-[var(--accent)]" />
-                  <span>การ์ด</span>
-                </button>
-              </div>
-
-              {/* Single Clean Comfort Phone Line */}
-              <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-[var(--border-hairline)] pt-3.5 text-center text-[12px] text-[var(--ink-secondary)]">
-                <PhoneCareIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                <span>ไม่สบายใจ โทร</span>
-                <a
-                  href="tel:0659126024"
-                  className="font-semibold text-[var(--accent)] tabular-nums hover:underline"
-                >
-                  065-912-6024
-                </a>
-                <span aria-hidden="true">·</span>
-                <a
-                  href="tel:1323"
-                  className="font-medium text-[var(--ink-primary)] tabular-nums hover:underline"
-                >
-                  สายด่วน 1323
-                </a>
-              </p>
-            </div>
+            </IosLiquidGlass>
           </aside>
 
           {/* =================================================================
-              RIGHT COLUMN: CALM, SPACIOUS CHAT-FIRST SANCTUARY
+              RIGHT COLUMN: CALM, SPACIOUS iOS 26 LIQUID GLASS CHAT SANCTUARY
               ================================================================= */}
           <section className="min-w-0">
-            <div className="sanctuary-surface chat-sanctuary-card relative flex min-h-[calc(100dvh-12.5rem)] flex-col overflow-hidden rounded-[26px] sm:rounded-[28px] lg:h-[calc(100vh-8rem)] lg:min-h-[580px]">
+            <IosLiquidGlass
+              variant="card"
+              className="chat-sanctuary-card min-h-[calc(100dvh-14.5rem)] rounded-[30px] lg:h-[calc(100vh-8.75rem)] lg:min-h-[580px]"
+            >
               {/* Animated Living Canvas Backdrop Inside Chat Room */}
               <ChatLivingBackdrop
                 atmosphere={themeConfig.atmosphere}
@@ -2033,11 +2028,11 @@ export default function App() {
               {/* Quiet Chat Header */}
               <div className="chat-sanctuary-chrome relative z-10 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-5 py-3 sm:px-7 sm:py-3.5">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="sanctuary-subtle flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
+                  <span className="ios26-pill-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
                     <CharacterAvatarIcon characterId={character.id} className="h-6 w-6" />
                   </span>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <p className="font-display truncate text-[15.5px] font-semibold text-[var(--ink-primary)]">
+                    <p className="font-display truncate text-[15.5px] font-semibold text-[var(--ink-primary)] dark:text-white">
                       {activeCompanionName}
                     </p>
                     {authUser && chatMode === 'admin' && (
@@ -2050,7 +2045,7 @@ export default function App() {
                       </span>
                     )}
                     {isCloudSyncing && (
-                      <span className="truncate text-[11.5px] text-[var(--ink-muted)]">
+                      <span className="truncate text-[11.5px] text-[var(--ink-muted)] dark:text-white/70">
                         กำลังซิงค์...
                       </span>
                     )}
@@ -2064,9 +2059,9 @@ export default function App() {
                       onClick={() => setIsProfileModalOpen(true)}
                       aria-label="ตั้งค่าชื่อเล่นและสไตล์การคุย"
                       title="ชื่อเล่นและสไตล์การคุย"
-                      className="sanctuary-subtle inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] sm:w-auto sm:gap-1.5 sm:px-3"
+                      className="ios26-pill-btn glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--ink-primary)] dark:text-white sm:w-auto sm:gap-1.5 sm:px-3.5"
                     >
-                      <UserProfileIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      <UserProfileIcon className="h-3.5 w-3.5 text-[var(--accent)] dark:text-white" />
                       <span className="hidden text-[12px] font-medium sm:inline">โปรไฟล์</span>
                     </button>
                   )}
@@ -2075,7 +2070,7 @@ export default function App() {
                     type="button"
                     onClick={handleStartFreshChat}
                     title="เริ่มบทสนทนาใหม่"
-                    className="sanctuary-subtle inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+                    className="ios26-pill-btn glass-interactive inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] dark:text-white"
                   >
                     <ResetLoopIcon className="h-3.5 w-3.5" />
                     <span>เริ่มใหม่</span>
@@ -2179,7 +2174,7 @@ export default function App() {
                 <div ref={chatEndRef} />
               </div>
 
-              {/* 5 Short Quick Chips + Clean Chat Composer with Thai Voice-to-Text Mic */}
+              {/* 5 Short Quick Chips + iOS 26 Capsule Chat Composer with Thai Voice-to-Text Mic */}
               <div className="chat-sanctuary-chrome relative z-10 border-t border-[var(--border-hairline)] px-4 py-3.5 sm:px-7 sm:py-4">
                 <div
                   aria-label="ทางลัดเริ่มคุย"
@@ -2193,10 +2188,10 @@ export default function App() {
                         type="button"
                         disabled={isReplying}
                         onClick={() => handleSendChatMessage(chip.starterText, chip.id)}
-                        className={`min-h-[34px] shrink-0 rounded-full border px-3.5 py-1 text-[12.5px] font-medium whitespace-nowrap transition-colors disabled:opacity-50 ${
+                        className={`min-h-[34px] shrink-0 cursor-pointer rounded-full px-3.5 py-1 text-[12.5px] font-medium whitespace-nowrap transition-all disabled:opacity-50 ${
                           isSelected
-                            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
-                            : 'sanctuary-subtle text-[var(--ink-secondary)] hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink-primary)]'
+                            ? 'ios26-pill-btn-active text-[var(--ink-primary)] dark:text-white'
+                            : 'ios26-pill-btn text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] dark:text-white/85 dark:hover:text-white'
                         }`}
                       >
                         {chip.label}
@@ -2245,10 +2240,10 @@ export default function App() {
                           ? 'พิมพ์คุยสดกับเจ้าของบ้านพักใจ...'
                           : `พิมพ์คุยกับ${activeCompanionName}...`
                     }
-                    className="prose-reading sanctuary-subtle max-h-32 min-h-[46px] flex-1 resize-none rounded-[18px] px-4 py-2.5 text-[15px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
+                    className="prose-reading ios26-pill-btn max-h-32 min-h-[48px] flex-1 resize-none rounded-full px-5 py-2.5 text-[15px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none dark:text-white dark:placeholder-white/65"
                   />
 
-                  {/* Compact Thai Voice-to-Text Mic Button */}
+                  {/* iOS 26 Liquid Glass Capsule Mic Button */}
                   <button
                     type="button"
                     disabled={isReplying}
@@ -2256,10 +2251,10 @@ export default function App() {
                     aria-label={isVoiceListening ? 'หยุดรับเสียงพูด' : 'พูดเป็นข้อความภาษาไทย'}
                     aria-pressed={isVoiceListening}
                     title={isVoiceListening ? 'กำลังฟังอยู่ · แตะเพื่อหยุด' : 'พูดแทนการพิมพ์'}
-                    className={`relative inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border transition-all active:scale-[0.96] disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                    className={`glass-interactive relative inline-flex h-[48px] w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-[0.95] disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
                       isVoiceListening
-                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                        : 'sanctuary-subtle text-[var(--ink-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--accent)]'
+                        ? 'ios26-pill-btn-active text-[var(--accent)] dark:text-white'
+                        : 'ios26-pill-btn text-[var(--ink-primary)] dark:text-white'
                     }`}
                   >
                     {isVoiceListening && (
@@ -2271,20 +2266,35 @@ export default function App() {
                     <MicVoiceIcon className="h-4.5 w-4.5" />
                   </button>
 
+                  {/* iOS 26 Liquid Glass Capsule Send Button */}
                   <button
                     type="submit"
                     disabled={isReplying || !chatInput.trim()}
                     aria-label="ส่งข้อความ"
-                    className="inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm transition-all hover:brightness-95 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    className="inline-flex h-[48px] w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/45 bg-[var(--accent)] text-[var(--accent-fg)] shadow-[0_10px_24px_rgba(0,0,0,0.22),inset_0_1px_1.5px_rgba(255,255,255,0.55)] transition-all hover:brightness-105 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   >
                     <SendPaperPlaneIcon className="h-4.5 w-4.5" />
                   </button>
                 </form>
               </div>
-            </div>
+            </IosLiquidGlass>
           </section>
         </div>
       </main>
+
+      {/* MOBILE FLOATING iOS 26 LIQUID GLASS CAPSULE DOCK (< 1024px — Ergonomic Thumb Zone) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
+        <div className="pointer-events-auto mx-auto max-w-[420px]">
+          <IosFloatingDock
+            activeTab={activeDockTab}
+            onSelectTab={handleSelectDockTab}
+            isMusicActive={isAnyMusicActive}
+            isAdmin={isAdmin}
+            hasAdminUnread={hasAdminUnread}
+            memoryCount={memories.length}
+          />
+        </div>
+      </div>
 
       {/* Modals & Persistent 2-Tab Music Player */}
       <WelcomeProfileModal

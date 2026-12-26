@@ -105,10 +105,10 @@ export const ATMOSPHERE_PALETTES: Record<AtmosphereId, AtmospherePalette> = {
     borderColor: 'rgba(196, 214, 252, 0.20)',
     borderStrong: 'rgba(196, 214, 252, 0.38)',
     ruleLine: 'rgba(165, 186, 232, 0.14)',
-    inkPrimary: '#F3F6FC',
-    inkSecondary: '#C8D2E6',
-    inkMuted: '#99A8C6',
-    svgInk: '#EDF1FA',
+    inkPrimary: '#FFFFFF',
+    inkSecondary: '#D8E2F4',
+    inkMuted: '#A7B6D4',
+    svgInk: '#FFFFFF',
     defaultAccent: '#8EA6EA',
     secondaryAccent: '#C9B387',
     swatchPreview: ['#0D1426', '#28385E', '#8EA6EA'],
@@ -161,10 +161,10 @@ export const ATMOSPHERE_PALETTES: Record<AtmosphereId, AtmospherePalette> = {
     borderColor: 'rgba(136, 222, 232, 0.22)',
     borderStrong: 'rgba(136, 222, 232, 0.38)',
     ruleLine: 'rgba(122, 206, 216, 0.15)',
-    inkPrimary: '#EEF8FA',
-    inkSecondary: '#BAD8DF',
-    inkMuted: '#89B2BC',
-    svgInk: '#E6F5F7',
+    inkPrimary: '#FFFFFF',
+    inkSecondary: '#CDE7EE',
+    inkMuted: '#97C0CA',
+    svgInk: '#FFFFFF',
     defaultAccent: '#4BB4C4',
     secondaryAccent: '#58B69A',
     swatchPreview: ['#092534', '#164E63', '#4BB4C4'],
@@ -245,7 +245,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   atmosphere: 'warm',
   surface: 'glass',
   customAccent: null,
-  glassBlur: 18,
+  glassBlur: 45,
   glassOpacity: 0.72,
   lightIntensity: 72,
   fontSize: 'normal',
@@ -279,7 +279,7 @@ export function loadSavedThemeConfig(): ThemeConfig {
         : null;
     const validBlur =
       typeof parsed.glassBlur === 'number'
-        ? Math.max(8, Math.min(28, Math.round(parsed.glassBlur)))
+        ? Math.max(12, Math.min(56, Math.round(parsed.glassBlur)))
         : DEFAULT_THEME_CONFIG.glassBlur;
     const validOpacity =
       typeof parsed.glassOpacity === 'number'
@@ -400,6 +400,7 @@ export function applyThemeToDocument(config: ThemeConfig): void {
   root.style.setProperty('--secondary-accent', palette.secondaryAccent);
 
   root.style.setProperty('--glass-blur', isGlass ? `${config.glassBlur}px` : '0px');
+  root.style.setProperty('--ios26-blur', isGlass ? `${Math.max(18, config.glassBlur)}px` : '0px');
   root.style.setProperty('--glass-brightness', palette.isDark ? '1.08' : '1.04');
   root.style.setProperty(
     '--glass-specular-top',

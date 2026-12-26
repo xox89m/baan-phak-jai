@@ -239,8 +239,8 @@ export function ThemeStudioModal({
             <input
               id="glass-blur-slider"
               type="range"
-              min={8}
-              max={28}
+              min={12}
+              max={56}
               step={1}
               disabled={config.surface !== 'glass'}
               value={config.glassBlur}
@@ -343,7 +343,7 @@ export function ThemeStudioModal({
           <button
             type="button"
             onClick={() => onChange(DEFAULT_THEME_CONFIG)}
-            className="sanctuary-subtle inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+            className="ios26-pill-btn inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium text-[var(--ink-secondary)] transition-all hover:text-[var(--ink-primary)]"
           >
             <ResetLoopIcon className="h-4 w-4" />
             <span>รีเซ็ตธีมเริ่มต้น</span>

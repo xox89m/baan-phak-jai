@@ -909,6 +909,26 @@ export function ChevronRightIcon({ className = 'h-4 w-4', ...props }: IconProps)
   );
 }
 
+export function ChatBubbleDockIcon({ className = 'h-5 w-5', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M5.2 6.8C5.2 5.25 6.45 4 8 4H16C17.55 4 18.8 5.25 18.8 6.8V13.4C18.8 14.95 17.55 16.2 16 16.2H11.1L7.3 19.3C6.85 19.65 6.2 19.33 6.2 18.76V16.05C5.58 15.55 5.2 14.78 5.2 13.9V6.8Z"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 9.5H15M9 12.6H12.8"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function MoodDotIcon({
   mood,
   className = 'h-6 w-6',

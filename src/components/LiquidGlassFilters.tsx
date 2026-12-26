@@ -171,7 +171,7 @@ export function LiquidGlassFilters() {
           <feDisplacementMap
             in="SourceGraphic"
             in2="chromeDispMap"
-            scale="12"
+            scale="7"
             xChannelSelector="R"
             yChannelSelector="G"
           />
@@ -198,7 +198,7 @@ export function LiquidGlassFilters() {
           <feDisplacementMap
             in="SourceGraphic"
             in2="cardDispMap"
-            scale="6"
+            scale="3.5"
             xChannelSelector="R"
             yChannelSelector="G"
           />

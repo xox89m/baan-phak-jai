@@ -443,10 +443,10 @@ export function CompanionStage({
           aria-pressed={sfxEnabled}
           aria-label={sfxEnabled ? 'ปิดเสียงเอฟเฟกต์ของน้อง' : 'เปิดเสียงเอฟเฟกต์ของน้อง'}
           title={sfxEnabled ? 'เสียงน้องเปิดอยู่' : 'เสียงน้องปิดอยู่'}
-          className={`absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+          className={`absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
             sfxEnabled
-              ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
-              : 'sanctuary-subtle text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              ? 'ios26-pill-btn-active text-[var(--accent)] dark:text-white'
+              : 'ios26-pill-btn text-[var(--ink-muted)] hover:text-[var(--ink-primary)] dark:text-white/75 dark:hover:text-white'
           }`}
         >
           {sfxEnabled ? (
@@ -523,7 +523,7 @@ export function CompanionStage({
         </div>
       </div>
 
-      {/* Minimal, concise stage interaction row */}
+      {/* iOS 26 Liquid Glass Capsule Stage Action Row */}
       <div className="mt-2.5 flex items-center justify-center gap-1.5">
         <button
           type="button"
@@ -533,27 +533,27 @@ export function CompanionStage({
             setAction('idle');
             onPet();
           }}
-          className="sanctuary-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="ios26-pill-btn glass-interactive inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all active:scale-[0.97] dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          <SparkleHeartIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <SparkleHeartIcon className="h-3.5 w-3.5 text-[var(--accent)] dark:text-white" />
           <span>ลูบหัว</span>
         </button>
 
         <button
           type="button"
           onClick={() => triggerSignatureTrick(true)}
-          className="sanctuary-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="ios26-pill-btn glass-interactive inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all active:scale-[0.97] dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          <SparkleActionIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <SparkleActionIcon className="h-3.5 w-3.5 text-[var(--accent)] dark:text-white" />
           <span>{trickMeta.buttonLabel}</span>
         </button>
 
         <button
           type="button"
           onClick={handleRoamNow}
-          className="sanctuary-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="ios26-pill-btn glass-interactive inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all active:scale-[0.97] dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          <PawWalkIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <PawWalkIcon className="h-3.5 w-3.5 text-[var(--accent)] dark:text-white" />
           <span>เดินเล่น</span>
         </button>
       </div>

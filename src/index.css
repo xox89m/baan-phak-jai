@@ -90,7 +90,7 @@
 }
 
 /* ============================================================================
-   APPLE LIQUID GLASS (CHROME vs READING) | WARM PAPER | EDITORIAL MINIMAL
+   APPLE iOS 26 LIQUID GLASS (5-LAYER OPTICS) | WARM PAPER | EDITORIAL MINIMAL
    ============================================================================ */
 
 .sanctuary-chrome {
@@ -101,7 +101,7 @@
     background-color 340ms ease,
     border-color 340ms ease,
     box-shadow 340ms ease,
-    transform 260ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .sanctuary-surface {
@@ -122,7 +122,7 @@
     background-color 300ms ease,
     border-color 300ms ease,
     box-shadow 300ms ease,
-    transform 260ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .sanctuary-subtle {
@@ -132,88 +132,262 @@
   transition:
     background-color 280ms ease,
     border-color 280ms ease,
-    transform 240ms cubic-bezier(0.22, 1.4, 0.36, 1);
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* --- 1A. CLEAR LUMINOUS LIQUID GLASS CHROME (Nav Bar, Mini-Player, Controls, Stamps) --- */
-:root[data-surface='glass'] .sanctuary-chrome {
-  border-color: transparent;
-  background-image: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.34) 0%,
-    rgba(255, 255, 255, 0.06) 46%,
-    rgba(255, 255, 255, 0.02) 78%,
-    rgba(255, 255, 255, 0.14) 100%
-  );
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(185%) brightness(var(--glass-brightness));
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.9)) saturate(185%) brightness(var(--glass-brightness));
+/* --- iOS 26 LIQUID GLASS 5-LAYER COMPONENT ARCHITECTURE (.ios26-shell / .ios26-glass / .ios26-capsule) --- */
+.ios26-shell {
+  isolation: isolate;
+}
+
+/* Hide 5 optical glass spans automatically when user selects Warm Paper or Minimal */
+:root:not([data-surface='glass']) .ios26-optics {
+  display: none;
+}
+
+:root[data-surface='paper'] .ios26-glass,
+:root[data-surface='paper'] .ios26-capsule {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-hairline);
   box-shadow:
-    var(--glass-outer-shadow),
-    inset 0 1px 0.5px var(--glass-specular-top),
-    inset 0 -1px 0.5px rgba(0, 0, 0, 0.05);
+    0 14px 32px -18px rgba(45, 34, 24, 0.18),
+    0 2px 6px -2px rgba(45, 34, 24, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+:root.dark[data-surface='paper'] .ios26-glass,
+:root.dark[data-surface='paper'] .ios26-capsule {
+  box-shadow:
+    0 18px 36px -14px rgba(0, 0, 0, 0.52),
+    0 2px 8px -2px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+:root[data-surface='minimal'] .ios26-glass,
+:root[data-surface='minimal'] .ios26-capsule {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 2px 10px -6px rgba(18, 22, 28, 0.09);
+}
+
+/* ACTIVE iOS 26 LIQUID GLASS MODE */
+:root[data-surface='glass'] .ios26-glass,
+:root[data-surface='glass'] .ios26-capsule {
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  background-color: transparent;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+:root:not(.dark)[data-surface='glass'] .ios26-glass,
+:root:not(.dark)[data-surface='glass'] .ios26-capsule {
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  box-shadow:
+    0 16px 40px rgba(24, 28, 34, 0.14),
+    0 2px 8px rgba(24, 28, 34, 0.06);
+}
+
+/* Layer 1: Deep blur(45px) saturate(190%) backdrop + translucent tint */
+:root[data-surface='glass'] .ios26-capsule > .ios26-layer-backdrop {
+  background-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+}
+
+:root.dark[data-surface='glass'] .ios26-capsule > .ios26-layer-backdrop {
+  background-color: rgba(84, 84, 84, 0.16);
+}
+
+:root[data-surface='glass'] .ios26-glass > .ios26-layer-backdrop {
+  background-color: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+}
+
+:root.dark[data-surface='glass'] .ios26-glass > .ios26-layer-backdrop {
+  background-color: rgba(84, 84, 84, 0.18);
+}
+
+/* Subtle Chromium SVG curved-bezel optical refraction (flat distortion-free center for crisp Thai text) */
+:root.supports-liquid-svg[data-surface='glass'] .ios26-capsule > .ios26-layer-backdrop {
+  backdrop-filter: url(#liquid-glass-chrome) blur(var(--ios26-blur, 45px)) saturate(190%);
+}
+
+:root.supports-liquid-svg[data-surface='glass'] .ios26-glass > .ios26-layer-backdrop {
+  backdrop-filter: url(#liquid-glass-card) blur(var(--ios26-blur, 45px)) saturate(190%);
+}
+
+/* Layer 2: Inner Deep Shadow Rim (mix-blend-multiply) */
+:root[data-surface='glass'] .ios26-layer-multiply {
+  border: 1.5px solid rgba(0, 0, 0, 0.72);
+  filter: blur(4px);
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+}
+
+:root.dark[data-surface='glass'] .ios26-layer-multiply {
+  opacity: 0.78;
+}
+
+/* Layer 3: Primary Specular Rim Glow (mix-blend-plus-lighter) */
+:root[data-surface='glass'] .ios26-layer-specular {
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  filter: blur(1.5px);
+  mix-blend-mode: plus-lighter;
+}
+
+/* Layer 4: Secondary Diffused Rim Glow (mix-blend-plus-lighter) */
+:root[data-surface='glass'] .ios26-layer-halo {
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  filter: blur(1.5px);
+  mix-blend-mode: plus-lighter;
+}
+
+/* Layer 5: Inner Optical Meniscus Ring (inset 5px) */
+:root[data-surface='glass'] .ios26-layer-meniscus {
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.24);
+}
+
+:root.dark[data-surface='glass'] .ios26-layer-meniscus {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14);
+}
+
+/* --- STANDALONE CSS-ONLY iOS 26 CAPSULE / GLASS CLASSES (for native <button>, <textarea>, cards) --- */
+:root[data-surface='glass'] .ios26-pill-btn {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  box-shadow:
+    0 10px 26px rgba(24, 28, 34, 0.12),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.14);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root.dark[data-surface='glass'] .ios26-pill-btn {
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  background-color: rgba(84, 84, 84, 0.16);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.24),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.58),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-surface='glass'] .ios26-pill-btn:hover {
+  background-color: rgba(255, 255, 255, 0.40);
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+:root.dark[data-surface='glass'] .ios26-pill-btn:hover {
+  background-color: rgba(112, 112, 112, 0.26);
+  border-color: rgba(255, 255, 255, 0.56);
+}
+
+:root[data-surface='glass'] .ios26-pill-btn-active {
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  background-color: color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.36));
+  backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(200%);
+  -webkit-backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(200%);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.16),
+    inset 0 1px 2px rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.16);
+}
+
+:root.dark[data-surface='glass'] .ios26-pill-btn-active {
+  border: 1.5px solid rgba(255, 255, 255, 0.68);
+  background-color: color-mix(in srgb, var(--accent) 30%, rgba(84, 84, 84, 0.22));
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.30),
+    inset 0 1px 2px rgba(255, 255, 255, 0.68),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.50);
+}
+
+:root:not([data-surface='glass']) .ios26-pill-btn {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+:root:not([data-surface='glass']) .ios26-pill-btn-active {
+  background-color: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+}
+
+/* --- 1A. CLEAR LUMINOUS LIQUID GLASS CHROME (Secondary controls, Modals, Mini-Player) --- */
+:root[data-surface='glass'] .sanctuary-chrome {
+  border: 1px solid rgba(255, 255, 255, 0.44);
+  background-color: rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  box-shadow:
+    0 16px 40px rgba(24, 28, 34, 0.14),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.80),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.14);
 }
 
 :root.dark[data-surface='glass'] .sanctuary-chrome {
-  background-image: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.03) 48%,
-    rgba(0, 0, 0, 0.10) 100%
-  );
-}
-
-/* Real SVG Optical Refraction Filter on Chromium browsers (Safari/Firefox keep clean frosted fallback) */
-:root.supports-liquid-svg[data-surface='glass'] .sanctuary-chrome {
-  backdrop-filter: url(#liquid-glass-chrome) blur(calc(var(--glass-blur) * 0.9)) saturate(185%) brightness(var(--glass-brightness));
-}
-
-/* --- 1B. ADAPTIVE REGULAR LIQUID GLASS (Content Reading Cards, Chat Letters, Modals) --- */
-:root[data-surface='glass'] .sanctuary-surface {
-  border-color: transparent;
-  background-image: linear-gradient(
-    140deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.04) 48%,
-    rgba(255, 255, 255, 0.01) 100%
-  );
-  backdrop-filter: blur(var(--glass-blur)) saturate(175%) brightness(var(--glass-brightness));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%) brightness(var(--glass-brightness));
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  background-color: rgba(84, 84, 84, 0.16);
   box-shadow:
-    var(--glass-outer-shadow),
-    inset 0 1px 0.5px var(--glass-specular-top),
-    inset 1px 0 0 var(--glass-specular-left);
+    0 16px 40px rgba(0, 0, 0, 0.28),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.68),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.55);
+}
+
+:root.supports-liquid-svg[data-surface='glass'] .sanctuary-chrome {
+  backdrop-filter: url(#liquid-glass-chrome) blur(var(--ios26-blur, 45px)) saturate(190%);
+}
+
+/* --- 1B. ADAPTIVE REGULAR LIQUID GLASS (Content Cards, Modals) --- */
+:root[data-surface='glass'] .sanctuary-surface {
+  border: 1px solid rgba(255, 255, 255, 0.46);
+  background-color: rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--ios26-blur, 45px)) saturate(190%);
+  box-shadow:
+    0 16px 40px rgba(24, 28, 34, 0.15),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.12);
 }
 
 :root.dark[data-surface='glass'] .sanctuary-surface {
-  background-image: linear-gradient(
-    140deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(255, 255, 255, 0.02) 45%,
-    rgba(0, 0, 0, 0.10) 100%
-  );
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  background-color: rgba(84, 84, 84, 0.18);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.32),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.62),
+    inset 0 -1.5px 4px rgba(0, 0, 0, 0.56);
 }
 
 :root.supports-liquid-svg[data-surface='glass'] .sanctuary-surface {
-  backdrop-filter: url(#liquid-glass-card) blur(var(--glass-blur)) saturate(175%) brightness(var(--glass-brightness));
+  backdrop-filter: url(#liquid-glass-card) blur(var(--ios26-blur, 45px)) saturate(190%);
 }
 
-/* --- UNEVEN 135° SPECULAR RIM LIGHTING (CSS Mask Border — bright top-left & bottom-right, fading mid) --- */
+/* Specular rim pseudo-element for legacy .sanctuary-chrome / .sanctuary-surface */
 :root[data-surface='glass'] .sanctuary-chrome::before,
 :root[data-surface='glass'] .sanctuary-surface::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.25px;
+  padding: 1px;
   pointer-events: none;
   z-index: 1;
   background: linear-gradient(
     135deg,
-    var(--glass-rim-peak) 0%,
-    rgba(255, 255, 255, 0.22) 24%,
-    var(--glass-rim-mid) 50%,
-    rgba(255, 255, 255, 0.20) 76%,
-    var(--glass-rim-tail) 100%
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.18) 32%,
+    rgba(255, 255, 255, 0.08) 54%,
+    rgba(255, 255, 255, 0.24) 78%,
+    rgba(255, 255, 255, 0.60) 100%
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -223,32 +397,54 @@
 }
 
 :root[data-surface='glass'] .sanctuary-elevated {
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(160%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.72)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   box-shadow:
-    0 10px 24px -14px rgba(15, 23, 32, 0.18),
-    inset 0 1px 0 var(--glass-specular-top);
+    0 12px 28px -12px rgba(15, 23, 32, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+:root.dark[data-surface='glass'] .sanctuary-elevated {
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background-color: rgba(24, 30, 46, 0.54);
+  box-shadow:
+    0 12px 28px -12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 :root[data-surface='glass'] .sanctuary-subtle {
-  backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.55)) saturate(150%);
-  box-shadow: inset 0 1px 0 var(--glass-specular-left);
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  background-color: rgba(255, 255, 255, 0.30);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-/* --- CHAT ROOM LIQUID GLASS TRANSLUCENCY (reveals living canvas inside chat box while keeping text crisp) --- */
-:root[data-surface='glass'] .chat-sanctuary-card {
-  background-color: color-mix(in srgb, var(--surface-primary) 70%, transparent);
+:root.dark[data-surface='glass'] .sanctuary-subtle {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(84, 84, 84, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
-:root.dark[data-surface='glass'] .chat-sanctuary-card {
-  background-color: color-mix(in srgb, var(--surface-primary) 64%, transparent);
+/* --- CHAT ROOM LIQUID GLASS TRANSLUCENCY (reveals living canvas inside chat box while keeping Thai crisp) --- */
+:root[data-surface='glass'] .chat-sanctuary-card > .ios26-layer-backdrop {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+:root.dark[data-surface='glass'] .chat-sanctuary-card > .ios26-layer-backdrop {
+  background-color: rgba(84, 84, 84, 0.16);
 }
 
 :root[data-surface='glass'] .chat-sanctuary-chrome {
-  background-color: color-mix(in srgb, var(--surface-elevated) 78%, transparent);
-  backdrop-filter: blur(12px) saturate(145%);
-  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  background-color: rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+:root.dark[data-surface='glass'] .chat-sanctuary-chrome {
+  background-color: rgba(16, 22, 36, 0.32);
 }
 
 /* --- INTERACTIVE SPECULAR POINTER TRACKING & SPRING LIFT --- */
@@ -265,6 +461,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
+  z-index: 15;
   opacity: 0;
   transition: opacity 240ms ease;
   background: radial-gradient(
@@ -280,7 +477,7 @@
 }
 
 :root[data-surface='glass'] .glass-interactive:hover {
-  transform: translateY(-1.5px);
+  transform: translateY(-1px);
 }
 
 :root[data-surface='glass'] .glass-interactive:active {
@@ -292,7 +489,11 @@
   :root[data-surface='glass'] .sanctuary-chrome,
   :root[data-surface='glass'] .sanctuary-surface,
   :root[data-surface='glass'] .sanctuary-elevated,
-  :root[data-surface='glass'] .sanctuary-subtle {
+  :root[data-surface='glass'] .sanctuary-subtle,
+  :root[data-surface='glass'] .ios26-glass,
+  :root[data-surface='glass'] .ios26-capsule,
+  :root[data-surface='glass'] .ios26-pill-btn,
+  :root[data-surface='glass'] .ios26-pill-btn-active {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     background-color: var(--surface-solid) !important;
@@ -301,8 +502,9 @@
   }
 
   :root[data-surface='glass'] .sanctuary-chrome::before,
-  :root[data-surface='glass'] .sanctuary-surface::before {
-    display: none;
+  :root[data-surface='glass'] .sanctuary-surface::before,
+  :root[data-surface='glass'] .ios26-optics {
+    display: none !important;
   }
 }
 
