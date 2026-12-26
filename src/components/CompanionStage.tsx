@@ -38,64 +38,30 @@ const TRICK_META: Record<
   }
 > = {
   dog: {
-    buttonLabel: 'ชวนเห่าทักทาย',
+    buttonLabel: 'เห่าทัก',
     action: 'barking',
     bubbles: ['โฮ่ง!', 'บ๊อก! บ๊อก!', 'โฮ่ง~ อยู่ตรงนี้นะ'],
     durationMs: 1850,
   },
   bird: {
-    buttonLabel: 'ชวนบินและร้องจิ๊บ',
+    buttonLabel: 'บินร้อง',
     action: 'chirping',
     bubbles: ['จิ๊บ~', 'จิ๊บๆ วันนี้ไม่รีบนะ', 'จิ๊บ~ พักปีกกันเถอะ'],
     durationMs: 1950,
   },
   hamster: {
-    buttonLabel: 'ชวนแทะเมล็ด',
+    buttonLabel: 'แทะเมล็ด',
     action: 'munching',
     bubbles: ['งุบงับ~', 'กรุบกรับ อร่อยจัง', 'งุบงับ แบ่งให้ครึ่งนึงนะ'],
     durationMs: 2200,
   },
   cloud: {
-    buttonLabel: 'จิบโกโก้อุ่น',
+    buttonLabel: 'จิบโกโก้',
     action: 'sipping',
     bubbles: ['อุ่นจังเลย~', 'จิบโกโก้พักใจกันนะ', 'หอมโกโก้อุ่นๆ~'],
     durationMs: 2200,
   },
 };
-
-function getLiveActivityLabel(
-  characterId: CharacterId,
-  characterName: string,
-  action: CompanionAction,
-  emotion: NongMekEmotion,
-  isThinking: boolean
-): string {
-  if (emotion === 'petting') {
-    return `${characterName}กำลังเคลิ้มตอนโดนลูบหัว`;
-  }
-  if (isThinking) {
-    return `${characterName}กำลังตั้งใจฟังและคิดคำตอบ`;
-  }
-  switch (action) {
-    case 'walking':
-      if (characterId === 'cloud') return `${characterName}กำลังลอยตามลม`;
-      if (characterId === 'bird') return `${characterName}กำลังกระโดดเดินเล่น`;
-      if (characterId === 'hamster') return `${characterName}กำลังวิ่งเตาะแตะ`;
-      return `${characterName}กำลังเดินวนเล่น`;
-    case 'flying':
-      return `${characterName}กำลังบินเล่น`;
-    case 'barking':
-      return `${characterName}กำลังเห่าเรียก`;
-    case 'chirping':
-      return `${characterName}กำลังร้องจิ๊บๆ`;
-    case 'munching':
-      return `${characterName}กำลังแทะเมล็ด`;
-    case 'sipping':
-      return `${characterName}กำลังจิบโกโก้อุ่น`;
-    default:
-      return 'แตะที่ว่างเรียกน้อง · แตะตัวลูบหัว';
-  }
-}
 
 export function CompanionStage({
   characterId,
@@ -401,7 +367,7 @@ export function CompanionStage({
         role="region"
         aria-label={`พื้นที่เดินเล่นของ${characterName} แตะที่ว่างเพื่อเรียกให้เดินมาหา หรือแตะที่ตัวน้องเพื่อลูบหัว`}
         className={`relative w-full cursor-pointer overflow-hidden rounded-[22px] border border-[var(--border-hairline)] select-none transition-colors duration-500 ${
-          compact ? 'h-[186px]' : 'h-[234px]'
+          compact ? 'h-[208px]' : 'h-[244px]'
         }`}
         style={{
           background:
@@ -418,35 +384,28 @@ export function CompanionStage({
           }}
         />
 
-        {/* Stage top bar: Live activity status (left) + Independent Character SFX toggle (right) */}
-        <div className="pointer-events-none absolute top-2.5 right-2.5 left-3 z-10 flex items-center justify-between gap-2">
-          <span className="truncate text-[11.5px] font-medium text-[var(--ink-secondary)]">
-            {getLiveActivityLabel(characterId, characterName, action, emotion, isThinking)}
-          </span>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSfx();
-            }}
-            aria-pressed={sfxEnabled}
-            aria-label={sfxEnabled ? 'ปิดเสียงเอฟเฟกต์ของน้อง' : 'เปิดเสียงเอฟเฟกต์ของน้อง'}
-            title={sfxEnabled ? 'เสียงน้องเปิดอยู่ (แยกจากเพลงพื้นหลัง)' : 'เสียงน้องปิดอยู่'}
-            className={`pointer-events-auto inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
-              sfxEnabled
-                ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
-                : 'sanctuary-subtle text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            {sfxEnabled ? (
-              <VolumeOnIcon className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-            ) : (
-              <VolumeOffIcon className="h-3.5 w-3.5 shrink-0" />
-            )}
-            <span>{sfxEnabled ? 'เสียงน้อง: เปิด' : 'เสียงน้อง: ปิด'}</span>
-          </button>
-        </div>
+        {/* Minimal Character SFX Icon Toggle (top-right, no text clutter) */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSfx();
+          }}
+          aria-pressed={sfxEnabled}
+          aria-label={sfxEnabled ? 'ปิดเสียงเอฟเฟกต์ของน้อง' : 'เปิดเสียงเอฟเฟกต์ของน้อง'}
+          title={sfxEnabled ? 'เสียงน้องเปิดอยู่' : 'เสียงน้องปิดอยู่'}
+          className={`absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+            sfxEnabled
+              ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'sanctuary-subtle text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+          }`}
+        >
+          {sfxEnabled ? (
+            <VolumeOnIcon className="h-3.5 w-3.5" />
+          ) : (
+            <VolumeOffIcon className="h-3.5 w-3.5" />
+          )}
+        </button>
 
         {/* Optical tap ripples */}
         {ripples.map((r) => (
@@ -464,7 +423,7 @@ export function CompanionStage({
           className="pointer-events-none absolute bottom-4 -translate-x-1/2 rounded-full bg-black/50 blur-[5px]"
           style={{
             left: `${posX}%`,
-            width: compact ? '66px' : '82px',
+            width: compact ? '68px' : '82px',
             height: '12px',
             opacity: shadowOpacity,
             transform: `translateX(-50%) scale(${shadowScale})`,
@@ -474,7 +433,7 @@ export function CompanionStage({
 
         {/* Autonomous Moving Companion Container */}
         <div
-          className="absolute bottom-3 flex flex-col items-center"
+          className="absolute bottom-3.5 flex flex-col items-center"
           style={{
             left: `${posX}%`,
             transform: `translate(-50%, ${-altitude}px)`,
@@ -513,8 +472,8 @@ export function CompanionStage({
         </div>
       </div>
 
-      {/* Quiet, mature stage interaction row (all >= 40px touch targets, single-line) */}
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+      {/* Minimal, concise stage interaction row */}
+      <div className="mt-2.5 flex items-center justify-center gap-1.5">
         <button
           type="button"
           onClick={() => {
@@ -522,16 +481,16 @@ export function CompanionStage({
             setAction('idle');
             onPet();
           }}
-          className="sanctuary-subtle inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="sanctuary-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           <SparkleHeartIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>ลูบหัวปลอบ</span>
+          <span>ลูบหัว</span>
         </button>
 
         <button
           type="button"
           onClick={() => triggerSignatureTrick(true)}
-          className="sanctuary-subtle inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="sanctuary-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           <SparkleActionIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
           <span>{trickMeta.buttonLabel}</span>
@@ -540,10 +499,10 @@ export function CompanionStage({
         <button
           type="button"
           onClick={handleRoamNow}
-          className="sanctuary-subtle inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="sanctuary-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-all hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           <PawWalkIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>ชวนเดินเล่น</span>
+          <span>เดินเล่น</span>
         </button>
       </div>
     </div>
