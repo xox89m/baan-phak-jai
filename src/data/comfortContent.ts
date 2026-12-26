@@ -1,10 +1,13 @@
 import type {
   CharacterId,
   CharacterProfile,
+  ChatMessage,
   EncouragementCard,
+  MemoryCategory,
   NongMekEmotion,
   TopicId,
   TopicOption,
+  UserMemory,
   UserProfile,
   YoutubePreset,
 } from '../types';
@@ -617,3 +620,100 @@ export function pickFallbackCard(
     characterId,
   };
 }
+
+export const MEMORY_CATEGORY_LABELS: Record<MemoryCategory, string> = {
+  profile: 'ข้อมูลส่วนตัว',
+  life: 'ชีวิตประจำวัน',
+  work: 'งานและการเรียน',
+  feeling: 'ความรู้สึก',
+  preference: 'สิ่งที่ชอบ',
+  relationship: 'ความสัมพันธ์',
+  other: 'เรื่องอื่นๆ',
+};
+
+export interface ChatStarterChip {
+  id: TopicId;
+  label: string;
+  starterText: string;
+}
+
+export const CHAT_STARTER_CHIPS: ChatStarterChip[] = [
+  {
+    id: 'casual',
+    label: 'ชวนคุยเล่นเฉยๆ',
+    starterText: 'เบื่อๆ ว่างๆ ชวนคุยเล่นอะไรเพลินๆ หน่อยสิ',
+  },
+  {
+    id: 'burnout',
+    label: 'เหนื่อย / หมดไฟ',
+    starterText: 'วันนี้เหนื่อยและหมดไฟมากเลย อยากพักใจหน่อย',
+  },
+  {
+    id: 'heartbreak',
+    label: 'เสียใจ / ผิดหวัง',
+    starterText: 'วันนี้รู้สึกเสียใจและผิดหวังนิดหน่อย อยากมีคนรับฟัง',
+  },
+  {
+    id: 'lonely',
+    label: 'เหงา',
+    starterText: 'รู้สึกเหงาๆ เงียบๆ อยากมีเพื่อนอยู่คุยด้วยสักพัก',
+  },
+  {
+    id: 'anxious',
+    label: 'เครียด / กังวล',
+    starterText: 'ตอนนี้เครียดและคิดวนไปวนมาหลายเรื่องเลย',
+  },
+  {
+    id: 'unexplained',
+    label: 'แค่อยากพักใจ',
+    starterText: 'วันนี้แค่อยากแวะมาพักใจเงียบๆ อยู่เป็นเพื่อนกันหน่อยนะ',
+  },
+];
+
+export function buildWelcomeChatMessage(
+  characterId: CharacterId,
+  profile: UserProfile,
+  memories: UserMemory[],
+  lastSummary: string
+): ChatMessage {
+  const char = getCharacterProfile(characterId);
+  const callName = getUserCallName(profile);
+  const now = Date.now();
+  const timestamp = new Date(now).toLocaleTimeString('th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const cleanSummary = lastSummary.trim();
+  const topMemory = memories[0]?.fact?.trim() ?? '';
+
+  let content: string;
+  if (cleanSummary) {
+    content =
+      profile.gender === 'male'
+        ? `ยินดีต้อนรับกลับมาบ้านพักใจนะ${profile.nickname ? ` ${profile.nickname}` : ` ${callName}`}! ${char.name}ยังจำได้อยู่เลยว่าคราวก่อนเราคุยกันเรื่อง "${cleanSummary}"\n\nวันนี้เป็นไงบ้าง มีเรื่องอะไรอยากเล่าต่อ หรือแค่อยากชวนคุยเล่นเพลินๆ ก็พิมพ์มาได้เลยนะ`
+        : `ยินดีต้อนรับกลับมานะ${profile.nickname ? ` ${profile.nickname}` : callName}... ${char.name}ยังจำได้อยู่เลยว่าครั้งล่าสุดเราคุยกันเรื่อง "${cleanSummary}"\n\nวันนี้หัวใจเป็นยังไงบ้าง อยากเล่าต่อ หรือแค่อยากชวนคุยเล่นสบายๆ ก็พิมพ์คุยกับ${char.name}ได้เลยนะ`;
+  } else if (topMemory) {
+    content =
+      profile.gender === 'male'
+        ? `ดีใจที่แวะกลับมาคุยกันอีกนะ${profile.nickname ? ` ${profile.nickname}` : ` ${callName}`} ${char.name}ยังจำเรื่องที่${callName}เคยเล่าไว้ได้เสมอเลย (${topMemory})\n\nวันนี้มีเรื่องอะไรอยากเล่า หรืออยากชวนคุยเล่นแก้เบื่อก็พิมพ์มาได้เลยนะ`
+        : `ดีใจที่แวะกลับมาหานะ${profile.nickname ? ` ${profile.nickname}` : callName} ${char.name}ยังจำเรื่องที่${callName}เคยเล่าไว้ได้เสมอเลย (${topMemory})\n\nวันนี้เป็นยังไงบ้าง อยากระบายเรื่องหนักใจหรือชวนคุยเล่นสบายๆ ก็พิมพ์มาได้เลยนะ`;
+  } else {
+    const baseGreeting = personalizeName(char.greetingLine, char.name, profile);
+    content =
+      profile.gender === 'male'
+        ? `${baseGreeting}\n\nไม่ว่าจะอยากระบายเรื่องเหนื่อยๆ หรือแค่เบื่อๆ อยากหาเพื่อนคุยเล่นแก้เหงา ก็พิมพ์คุยกับ${char.name}ตรงนี้ได้เลยนะ`
+        : `${baseGreeting}\n\nไม่ว่าจะอยากระบายเรื่องหนักใจ หรือแค่อยากหาเพื่อนชวนคุยเล่นสบายๆ ${char.name}อยู่รับฟัง${callName}ตรงนี้เสมอนะ`;
+  }
+
+  return {
+    id: `welcome-${now}`,
+    role: 'assistant',
+    content,
+    emotion: 'greeting',
+    characterId,
+    timestamp,
+    createdAtMs: now,
+  };
+}
+

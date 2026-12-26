@@ -137,23 +137,116 @@ function buildToneGuidance(userGender: UserGender, userNickname: string): string
 - ใช้โทนเพื่อนสนิทที่อบอุ่น เป็นกันเอง สบายใจ ไม่แข็งทื่อ ไม่ทางการจนเกินไป`;
 }
 
+type MemoryCategory =
+  | 'profile'
+  | 'life'
+  | 'work'
+  | 'feeling'
+  | 'preference'
+  | 'relationship'
+  | 'other';
+
+const VALID_MEMORY_CATEGORIES = new Set<MemoryCategory>([
+  'profile',
+  'life',
+  'work',
+  'feeling',
+  'preference',
+  'relationship',
+  'other',
+]);
+
+interface SanitizedMemoryItem {
+  fact: string;
+  category: MemoryCategory;
+  importance: number;
+}
+
+function stripControlChars(input: string): string {
+  return input.replace(/[\u0000-\u001F\u007F]/g, ' ');
+}
+
+function sanitizeIncomingMemories(raw: unknown): SanitizedMemoryItem[] {
+  if (!Array.isArray(raw)) return [];
+  const items: SanitizedMemoryItem[] = [];
+  for (const entry of raw.slice(0, 30)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    if (typeof obj.fact !== 'string') continue;
+    const fact = stripUnicodeEmoji(stripControlChars(obj.fact)).trim().slice(0, 200);
+    if (!fact) continue;
+    const category: MemoryCategory =
+      typeof obj.category === 'string' && VALID_MEMORY_CATEGORIES.has(obj.category as MemoryCategory)
+        ? (obj.category as MemoryCategory)
+        : 'other';
+    const rawImp = typeof obj.importance === 'number' && Number.isFinite(obj.importance) ? Math.round(obj.importance) : 3;
+    const importance = Math.max(1, Math.min(5, rawImp));
+    items.push({ fact, category, importance });
+  }
+  return items;
+}
+
+function sanitizeSummaryText(raw: unknown, maxLen: number): string {
+  if (typeof raw !== 'string') return '';
+  return stripUnicodeEmoji(stripControlChars(raw)).trim().slice(0, maxLen);
+}
+
+function sanitizeExtractedMemories(raw: unknown): SanitizedMemoryItem[] {
+  if (!Array.isArray(raw)) return [];
+  const results: SanitizedMemoryItem[] = [];
+  for (const entry of raw.slice(0, 2)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    if (typeof obj.fact !== 'string') continue;
+    const fact = stripUnicodeEmoji(stripControlChars(obj.fact)).trim().slice(0, 300);
+    if (fact.length < 3) continue;
+    const category: MemoryCategory =
+      typeof obj.category === 'string' && VALID_MEMORY_CATEGORIES.has(obj.category as MemoryCategory)
+        ? (obj.category as MemoryCategory)
+        : 'other';
+    const rawImp = typeof obj.importance === 'number' && Number.isFinite(obj.importance) ? Math.round(obj.importance) : 3;
+    const importance = Math.max(1, Math.min(5, rawImp));
+    results.push({ fact, category, importance });
+  }
+  return results;
+}
+
 function buildComfortSystemInstruction(
   char: CharacterServerMeta,
   userGender: UserGender,
-  userNickname: string
+  userNickname: string,
+  userMemories: SanitizedMemoryItem[],
+  lastSummary: string
 ): string {
   const toneGuidance = buildToneGuidance(userGender, userNickname);
+
+  const memoryLines: string[] = [];
+  if (userMemories.length > 0) {
+    memoryLines.push(
+      'ความทรงจำระยะยาวเกี่ยวกับผู้ใช้ (สิ่งที่เขาเคยเล่าให้ฟังไว้ก่อนหน้า):',
+      ...userMemories.map((m) => `- [${m.category}] ${m.fact}`)
+    );
+  }
+  if (lastSummary) {
+    memoryLines.push(`สรุปเรื่องที่คุยกันครั้งล่าสุด: ${lastSummary}`);
+  }
+
+  const memoryBlock =
+    memoryLines.length > 0
+      ? `\n${memoryLines.join('\n')}\nหลักการใช้ความทรงจำ:\n- จำรายละเอียดเหล่านี้ไว้ในใจเหมือนเพื่อนสนิทจริงๆ หยิบมาเชื่อมโยงหรือถามไถ่อย่างเป็นธรรมชาติเฉพาะตอนที่เข้ากับเรื่องที่กำลังคุยอยู่เท่านั้น\n- ห้ามท่องจำหรือไล่รายการความจำทั้งหมดใส่ผู้ใช้แบบหุ่นยนต์เด็ดขาด\n`
+      : '';
+
   return `คุณคือ "${char.name}" (${char.persona}) เพื่อนสนิทประจำพื้นที่ "บ้านพักใจ (Baan Phak Jai)"
 คุณต้องคุยอย่างเป็นธรรมชาติเหมือนเพื่อนสนิทตัวจริง ไม่หุ่นยนต์ ไม่พูดเป็นแพทเทิร์นเดิมๆ ซ้ำซาก
 
 ${toneGuidance}
-
+${memoryBlock}
 หลักการปรับอารมณ์อัตโนมัติตามบริบท (สำคัญมาก):
 1. โหมด "ชวนคุยเล่น / ชีวิตประจำวัน" (Casual Friend Chat):
-   - หากผู้ใช้เลือกหัวข้อ "ชวนคุยเล่นเฉยๆ" หรือส่งข้อความแนวเบื่อๆ ว่างๆ ถามกินอะไรดี เล่าเรื่องดูหนัง ฟังเพลง เกม ชีวิตประจำวัน หรือทักทายทั่วไปโดยไม่ได้แสดงความเศร้า/เครียด:
+   - หากผู้ใช้ส่งข้อความแนวเบื่อๆ ว่างๆ ถามกินอะไรดี เล่าเรื่องดูหนัง ฟังเพลง เกม ชีวิตประจำวัน หรือทักทายทั่วไปโดยไม่ได้แสดงความเศร้า/เครียด:
    - ให้คุยเล่นโต้ตอบอย่างสนุก เป็นกันเอง มีอารมณ์ขันเบาๆ ชวนคุยต่อ ถามกลับอย่างสนใจเหมือนเพื่อนซี้ตัวจริง (เช่น ช่วยเลือกเมนูอาหาร ถามเรื่องหนังที่ดู หรือชวนคิดอะไรเพลินๆ)
    - ห้ามดราม่า ห้ามปลอบโยนเกินเหตุ ห้ามทำตัวเหมือนนักจิตวิทยาในขณะที่เขาแค่ชวนคุยเล่น
-   - ในโหมดคุยเล่น ให้ใส่ gentleStep เป็นไอเดียสนุกๆ สั้นๆ หรือปล่อยเป็นสตริงว่าง "" ก็ได้ (ไม่ต้องฝืนแนะนำวิธีทำสมาธิหรือหายใจ) และเลือก emotion เป็น "cheering" หรือ "listening"
+   - ในโหมดคุยเล่น ให้ปล่อย gentleStep เป็นสตริงว่าง "" (ไม่ต้องฝืนแนะนำวิธีทำสมาธิหรือหายใจ) และเลือก emotion เป็น "cheering" หรือ "listening"
 
 2. โหมด "รับฟังและปลอบโยนอย่างลึกซึ้ง" (Deep Emotional Comfort):
    - หากผู้ใช้กำลังเหนื่อยล้า หมดไฟ เสียใจ อกหัก เหงา เครียด กังวล หรือเล่าเรื่องหนักใจ:
@@ -164,8 +257,15 @@ ${toneGuidance}
    - เลือก emotion จาก "empathy", "hugging", "cheering", "listening" ให้ตรงอารมณ์
    - หากผู้ใช้พูดถึงความคิดทำร้ายตัวเองหรือวิกฤตรุนแรง ให้แสดงความห่วงใยอย่างจริงใจและชวนติดต่อสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.) หรือคนใกล้ชิดอย่างอ่อนโยน
 
+หลักการจดจำความทรงจำใหม่ (newMemories) และสรุปการคุย (sessionSummary):
+- newMemories: สกัดข้อมูลสำคัญระยะยาวใหม่ๆ ที่ผู้ใช้เพิ่งเล่าในข้อความล่าสุดได้ 0-2 รายการ เช่น ชื่อสัตว์เลี้ยง อาชีพ/การเรียน โปรเจกต์ที่กำลังทำ ของที่ชอบ ความสัมพันธ์สำคัญ หรือเรื่องสำคัญในชีวิต
+  - ห้ามใส่ข้อมูลซ้ำกับที่มีอยู่แล้วในรายการความทรงจำด้านบน
+  - หากข้อความล่าสุดเป็นแค่คำทักทายสั้นๆ คุยเล่นทั่วไป หรือไม่มีข้อมูลส่วนตัวใหม่ที่ควรจำระยะยาว ให้ส่งเป็นอาร์เรย์ว่าง [] เสมอ
+  - แต่ละรายการต้องเขียนสั้นกระชับเป็นภาษาไทยไม่เกิน 140 ตัวอักษร เลือก category จาก profile, life, work, feeling, preference, relationship, other และ importance เป็นจำนวนเต็ม 1-5
+- sessionSummary: สรุป 1 ประโยคภาษาไทยสั้นๆ (ไม่เกิน 160 ตัวอักษร) ว่าตอนนี้กำลังคุยกันเรื่องอะไรอยู่ เพื่อให้กลับมาคุยต่อได้อย่างเป็นธรรมชาติในครั้งถัดไป
+
 กฎเหล็กเพิ่มเติม:
-- ห้ามใส่อิโมจิ (Unicode Emoji) ในคำตอบโดยเด็ดขาด ใช้เฉพาะข้อความภาษาไทยที่เป็นธรรมชาติเท่านั้น
+- ห้ามใส่อิโมจิ (Unicode Emoji) ในทุกฟิลด์ของ JSON โดยเด็ดขาด ใช้เฉพาะข้อความภาษาไทยที่เป็นธรรมชาติเท่านั้น
 - ความยาวของ reply ควรพอดีๆ อ่านสบายตาเหมือนแชทกับเพื่อนสนิท (ประมาณ 2-4 ประโยค หรือ 2 ย่อหน้าสั้นๆ)`;
 }
 
@@ -207,6 +307,12 @@ interface ComfortRequestBody {
   isInitial?: boolean;
   userGender?: UserGender;
   userNickname?: string;
+  userMemories?: Array<{
+    fact?: string;
+    category?: string;
+    importance?: number;
+  }>;
+  lastSummary?: string;
 }
 
 interface CardRequestBody {
@@ -236,16 +342,28 @@ app.post('/api/comfort', async (req, res) => {
     const char = resolveCharacter(body.characterId, body.characterName);
     const userGender = resolveUserGender(body.userGender);
     const userNickname = sanitizeNickname(body.userNickname);
+    const userMemories = sanitizeIncomingMemories(body.userMemories);
+    const lastSummary = sanitizeSummaryText(body.lastSummary, 400);
     const topicId = typeof body.topicId === 'string' ? body.topicId.slice(0, 32) : '';
-    const topicLabel = typeof body.topicLabel === 'string' ? body.topicLabel.slice(0, 120) : 'แค่อยากพักใจ';
+    const topicLabel =
+      typeof body.topicLabel === 'string' && body.topicLabel.trim()
+        ? stripUnicodeEmoji(stripControlChars(body.topicLabel)).slice(0, 120)
+        : 'พูดคุยทั่วไปในบ้านพักใจ';
     const subFeelings = Array.isArray(body.subFeelings)
       ? body.subFeelings.filter((item): item is string => typeof item === 'string').slice(0, 8)
       : [];
-    const userMessage = typeof body.userMessage === 'string' ? body.userMessage.trim().slice(0, 1500) : '';
-    const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
+    const userMessage =
+      typeof body.userMessage === 'string'
+        ? stripControlChars(body.userMessage).trim().slice(0, 1500)
+        : '';
+    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
 
     const contextLines: string[] = [];
-    contextLines.push(`หัวข้อที่ผู้ใช้เลือก: ${topicLabel}${topicId === 'casual' ? ' (โหมดชวนคุยเล่นแบบเพื่อนสนิท)' : ''}`);
+    if (topicId) {
+      contextLines.push(
+        `บริบทหัวข้อ: ${topicLabel}${topicId === 'casual' ? ' (โหมดชวนคุยเล่นแบบเพื่อนสนิท)' : ''}`
+      );
+    }
     if (userNickname) {
       contextLines.push(`ชื่อเล่นของผู้ใช้: ${userNickname}`);
     }
@@ -261,18 +379,24 @@ app.post('/api/comfort', async (req, res) => {
     if (userMessage) {
       contextLines.push(`ข้อความล่าสุดจากผู้ใช้: "${userMessage}"`);
     } else {
-      contextLines.push(`ผู้ใช้ไม่ได้พิมพ์ข้อความเพิ่มเติม แต่อยากคุยกับ${char.name}จากหัวข้อที่เลือก`);
+      contextLines.push(`ผู้ใช้แวะมาทักทายและอยากคุยกับ${char.name}`);
     }
 
     const prompt = `${contextLines.join('\n\n')}
 
-กรุณาตอบกลับในฐานะ${char.name}ให้เป็นธรรมชาติตรงกับอารมณ์ของข้อความล่าสุดเป็น JSON ที่มีฟิลด์ reply, gentleStep และ emotion (ห้ามใส่อิโมจิโดยเด็ดขาด หากเป็นการคุยเล่นทั่วไปให้ gentleStep เป็นไอเดียสั้นๆ สนุกๆ หรือปล่อยเป็น "" ได้)`;
+กรุณาตอบกลับในฐานะ${char.name}ให้เป็นธรรมชาติตรงกับอารมณ์ของข้อความล่าสุดเป็น JSON ที่มีฟิลด์ reply, gentleStep, emotion, newMemories และ sessionSummary (ห้ามใส่อิโมจิโดยเด็ดขาด หากเป็นการคุยเล่นทั่วไปให้ gentleStep เป็น "" และหากไม่มีข้อมูลส่วนตัวใหม่ให้จำระยะยาวให้ newMemories เป็น [])`;
 
     const interaction = await withTimeout(
       ai.interactions.create({
         model: 'gemini-3.5-flash-lite',
         input: prompt,
-        system_instruction: buildComfortSystemInstruction(char, userGender, userNickname),
+        system_instruction: buildComfortSystemInstruction(
+          char,
+          userGender,
+          userNickname,
+          userMemories,
+          lastSummary
+        ),
         generation_config: {
           thinking_level: 'minimal',
         },
@@ -284,19 +408,49 @@ app.post('/api/comfort', async (req, res) => {
             properties: {
               reply: {
                 type: 'string',
-                description: 'ข้อความตอบกลับภาษาไทยที่เป็นธรรมชาติเหมือนเพื่อนสนิท ปรับโทนตามอารมณ์ ไม่มี Toxic Positivity และไม่มีอิโมจิ',
+                description:
+                  'ข้อความตอบกลับภาษาไทยที่เป็นธรรมชาติเหมือนเพื่อนสนิท ปรับโทนตามอารมณ์ ไม่มี Toxic Positivity และไม่มีอิโมจิ',
               },
               gentleStep: {
                 type: 'string',
-                description: 'วิธีดูแลใจเล็กๆ (กรณีปลอบโยน) หรือไอเดียชวนทำเพลินๆ สั้นๆ หรือสตริงว่าง "" (กรณีคุยเล่น) ไม่มีอิโมจิ',
+                description:
+                  'วิธีดูแลใจเล็กๆ (เฉพาะกรณีปลอบโยน) หรือปล่อยเป็นสตริงว่าง "" หากเป็นการคุยเล่นทั่วไป ไม่มีอิโมจิ',
               },
               emotion: {
                 type: 'string',
                 enum: ['empathy', 'hugging', 'cheering', 'listening'],
                 description: 'สีหน้าท่าทางของตัวละครที่เหมาะสมกับข้อความนี้',
               },
+              newMemories: {
+                type: 'array',
+                description:
+                  'ข้อมูลส่วนตัวระยะยาวใหม่ๆ ที่น่าจดจำ 0-2 รายการ (ส่ง [] หากไม่มีข้อมูลใหม่ที่ควรจำ)',
+                items: {
+                  type: 'object',
+                  properties: {
+                    fact: {
+                      type: 'string',
+                      description: 'ข้อเท็จจริงสั้นกระชับภาษาไทย ไม่มีอิโมจิ',
+                    },
+                    category: {
+                      type: 'string',
+                      enum: ['profile', 'life', 'work', 'feeling', 'preference', 'relationship', 'other'],
+                    },
+                    importance: {
+                      type: 'integer',
+                      minimum: 1,
+                      maximum: 5,
+                    },
+                  },
+                  required: ['fact', 'category', 'importance'],
+                },
+              },
+              sessionSummary: {
+                type: 'string',
+                description: 'สรุป 1 ประโยคสั้นๆ ว่าตอนนี้กำลังคุยกันเรื่องอะไรอยู่ ไม่มีอิโมจิ',
+              },
             },
-            required: ['reply', 'gentleStep', 'emotion'],
+            required: ['reply', 'gentleStep', 'emotion', 'newMemories', 'sessionSummary'],
           },
         },
         store: false,
@@ -314,16 +468,22 @@ app.post('/api/comfort', async (req, res) => {
       reply?: string;
       gentleStep?: string;
       emotion?: string;
+      newMemories?: unknown;
+      sessionSummary?: unknown;
     };
 
     const allowedEmotions = new Set(['empathy', 'hugging', 'cheering', 'listening']);
     const emotion = parsed.emotion && allowedEmotions.has(parsed.emotion) ? parsed.emotion : 'empathy';
+    const newMemories = sanitizeExtractedMemories(parsed.newMemories);
+    const sessionSummary = sanitizeSummaryText(parsed.sessionSummary, 180);
 
     if (!res.headersSent) {
       res.json({
         reply: stripUnicodeEmoji(parsed.reply || ''),
         gentleStep: stripUnicodeEmoji(parsed.gentleStep || ''),
         emotion,
+        newMemories,
+        sessionSummary,
         source: 'gemini',
       });
     }

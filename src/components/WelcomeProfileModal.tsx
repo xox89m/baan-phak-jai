@@ -3,9 +3,12 @@ import type { CharacterId, UserGender, UserProfile } from '../types';
 import {
   CharacterAvatarIcon,
   CheckMarkIcon,
+  CloudSyncIcon,
   FemaleStyleIcon,
+  GoogleGIcon,
   MaleStyleIcon,
   NeutralStyleIcon,
+  SpinnerRingIcon,
 } from './CustomIcons';
 import { ModalShell } from './ModalShell';
 
@@ -14,6 +17,11 @@ interface WelcomeProfileModalProps {
   initialProfile: UserProfile;
   characterId: CharacterId;
   characterName: string;
+  isSignedIn: boolean;
+  authUserLabel?: string | null;
+  isAuthLoading?: boolean;
+  authError?: string | null;
+  onGoogleSignIn: () => void;
   onSave: (profile: UserProfile) => void;
   onSkip: () => void;
 }
@@ -57,6 +65,11 @@ export function WelcomeProfileModal({
   initialProfile,
   characterId,
   characterName,
+  isSignedIn,
+  authUserLabel,
+  isAuthLoading = false,
+  authError,
+  onGoogleSignIn,
   onSave,
   onSkip,
 }: WelcomeProfileModalProps) {
@@ -89,6 +102,53 @@ export function WelcomeProfileModal({
       contrastSurface
     >
       <form onSubmit={handleConfirm} className="space-y-5">
+        {/* Google Sign-In / Cloud Sync Section */}
+        {isSignedIn ? (
+          <div className="flex items-center gap-3 rounded-[18px] border border-[#DECDB8] bg-[#F3EADB] px-4 py-3 dark:border-white/15 dark:bg-[#242B3D]/90">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DFCEBA] bg-[#FFFDF8] text-[var(--accent)] dark:border-white/15 dark:bg-[#1B2234]">
+              <CloudSyncIcon className="h-4.5 w-4.5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-semibold text-[#2C241E] dark:text-[#F5EFE6]">
+                เชื่อมต่อบัญชี Google แล้ว — จำเธอได้ข้ามเครื่อง
+              </p>
+              {authUserLabel && (
+                <p className="truncate text-[12px] text-[#5B4C41] dark:text-[#C8D4E6]">
+                  {authUserLabel}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-[20px] border border-[#DECDB8] bg-[#F3EADB] p-4 dark:border-white/15 dark:bg-[#242B3D]/90">
+            <button
+              type="button"
+              disabled={isAuthLoading}
+              onClick={onGoogleSignIn}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-full border border-[#D4C2AD] bg-[#FFFDF8] px-4 py-2.5 text-[14px] font-semibold text-[#2C241E] shadow-xs transition-all hover:border-[var(--accent)] hover:bg-[#FAF2E6] active:scale-[0.99] disabled:opacity-60 dark:border-white/20 dark:bg-[#1B2234] dark:text-[#F5EFE6] dark:hover:border-[var(--accent)] dark:hover:bg-[#2B354D]"
+            >
+              {isAuthLoading ? (
+                <SpinnerRingIcon className="h-4.5 w-4.5 text-[var(--accent)]" />
+              ) : (
+                <GoogleGIcon className="h-4.5 w-4.5 shrink-0" />
+              )}
+              <span>เข้าสู่ระบบด้วย Google (ให้น้องจำเธอได้ทุกเครื่อง)</span>
+            </button>
+            <p className="mt-2 text-center text-[12px] text-[#5E4F44] dark:text-[#C4D0E2]">
+              ซิงค์ประวัติแชทและสมุดความทรงจำข้ามวันข้ามเครื่องอย่างเป็นส่วนตัว หรือคุยแบบ Guest ก่อนก็ได้
+            </p>
+          </div>
+        )}
+
+        {authError && (
+          <div
+            role="alert"
+            className="rounded-[16px] border border-[#D98B7C] bg-[#FDF1EE] px-4 py-3 text-[13px] leading-relaxed text-[#7E2D22] dark:border-[#E28D7D]/40 dark:bg-[#3A2224] dark:text-[#FFD6CE]"
+          >
+            {authError}
+          </div>
+        )}
+
         {/* Warm intro header with active companion */}
         <div className="flex items-center gap-3.5 rounded-[20px] border border-[#DECDB8] bg-[#F3EADB] px-4 py-3.5 dark:border-white/15 dark:bg-[#242B3D]/90">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#DFCEBA] bg-[#FFFDF8] dark:border-white/15 dark:bg-[#1B2234]">
@@ -167,7 +227,9 @@ export function WelcomeProfileModal({
             className="mt-2 min-h-[46px] w-full rounded-[16px] border border-[#D8C6B2] bg-[#FFFDF8] px-4 py-2.5 text-[15px] text-[#2C241E] placeholder:text-[#7D6E61] transition-colors focus:border-[var(--accent)] focus:outline-none dark:border-white/15 dark:bg-[#242B3D]/90 dark:text-[#F5EFE6] dark:placeholder:text-[#9AA8C2] dark:focus:border-[var(--accent)]"
           />
           <p className="mt-1.5 text-[12px] text-[#6C5D51] dark:text-[#A9B7CE]">
-            ข้อมูลนี้เก็บไว้เฉพาะในอุปกรณ์ของเธอเท่านั้น ไม่มีการส่งเผยแพร่ให้ใครเห็น
+            {isSignedIn
+              ? 'โปรไฟล์และความทรงจำของคุณถูกเก็บอย่างเป็นส่วนตัวในบัญชีของคุณเท่านั้น'
+              : 'ในโหมด Guest ข้อมูลเก็บไว้เฉพาะในอุปกรณ์นี้เท่านั้น และล็อกอินซิงค์ข้ามเครื่องได้ทุกเมื่อ'}
           </p>
         </div>
 
@@ -178,14 +240,14 @@ export function WelcomeProfileModal({
             onClick={onSkip}
             className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[#D4C2AD] bg-[#F2E9DA] px-5 py-2.5 text-[14px] font-medium text-[#3A2F27] transition-colors hover:border-[#BFA992] hover:bg-[#EAE0CE] hover:text-[#2C241E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto dark:border-white/15 dark:bg-[#242B3D]/90 dark:text-[#F0EBE1] dark:hover:border-white/30 dark:hover:bg-[#2E3850] dark:hover:text-white"
           >
-            ข้ามไปก่อน
+            {isSignedIn ? 'ปิดหน้าต่าง' : 'คุยแบบ Guest ไปก่อน'}
           </button>
 
           <button
             type="submit"
             className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14.5px] font-semibold text-[var(--accent-fg)] shadow-sm transition-all hover:brightness-95 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:w-auto"
           >
-            เริ่มคุยกันเลย
+            {initialProfile.completed ? 'บันทึกการตั้งค่า' : 'เริ่มคุยกันเลย'}
           </button>
         </div>
       </form>

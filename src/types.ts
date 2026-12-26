@@ -75,6 +75,30 @@ export interface TopicOption {
   placeholder: string;
 }
 
+export type MemoryCategory =
+  | 'profile'
+  | 'life'
+  | 'work'
+  | 'feeling'
+  | 'preference'
+  | 'relationship'
+  | 'other';
+
+export interface UserMemory {
+  id: string;
+  fact: string;
+  category: MemoryCategory;
+  importance: number; // integer 1..5
+  createdAt?: number;
+  updatedAt?: number;
+}
+
+export interface NewMemoryDraft {
+  fact: string;
+  category: MemoryCategory;
+  importance: number;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -82,7 +106,10 @@ export interface ChatMessage {
   gentleStep?: string;
   emotion?: NongMekEmotion;
   characterId?: CharacterId;
+  topic?: string | null;
+  rememberedFacts?: string[];
   timestamp: string;
+  createdAtMs?: number;
 }
 
 export interface EncouragementCard {

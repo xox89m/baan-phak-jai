@@ -713,6 +713,105 @@ export function NeutralStyleIcon({ className = 'h-7 w-7', ...props }: IconProps)
   );
 }
 
+export function GoogleGIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M21.8 12.23c0-.72-.06-1.41-.19-2.08H12v3.94h5.5a4.7 4.7 0 0 1-2.04 3.09v2.57h3.3c1.93-1.78 3.04-4.4 3.04-7.52Z"
+        fill="#4285F4"
+      />
+      <path
+        d="M12 22c2.75 0 5.06-.91 6.75-2.47l-3.3-2.57c-.91.61-2.08.97-3.45.97-2.66 0-4.91-1.79-5.72-4.2H2.87v2.65A10.19 10.19 0 0 0 12 22Z"
+        fill="#34A853"
+      />
+      <path
+        d="M6.28 13.73a6.12 6.12 0 0 1 0-3.46V7.62H2.87a10.2 10.2 0 0 0 0 8.76l3.41-2.65Z"
+        fill="#FBBC05"
+      />
+      <path
+        d="M12 6.07c1.5 0 2.84.51 3.9 1.53l2.92-2.92C17.05 3.03 14.74 2 12 2A10.19 10.19 0 0 0 2.87 7.62l3.41 2.65C7.09 7.86 9.34 6.07 12 6.07Z"
+        fill="#EA4335"
+      />
+    </svg>
+  );
+}
+
+export function MemoryBookIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M5.5 4.8H16.8C18 4.8 19 5.8 19 7V18.6C19 19.3 18.4 19.8 17.7 19.8H7.2C5.9 19.8 5 18.8 5 17.6V5.3C5 5 5.2 4.8 5.5 4.8Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 4.8V19.6" stroke="currentColor" strokeWidth="1.65" />
+      <path
+        d="M13.8 13.6C13.8 13.6 11.4 12.1 11.4 10.4C11.4 9.6 12 9 12.7 9C13.2 9 13.6 9.3 13.8 9.8C14 9.3 14.4 9 14.9 9C15.6 9 16.2 9.6 16.2 10.4C16.2 12.1 13.8 13.6 13.8 13.6Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+export function CloudSyncIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M7.6 18.2H17.2C19.3 18.2 21 16.6 21 14.5C21 12.6 19.6 11.1 17.7 10.9C17.1 8.1 14.7 6 11.8 6C8.6 6 6 8.5 5.9 11.7C4.2 12 3 13.4 3 15.1C3 16.8 4.5 18.2 7.6 18.2Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path d="M9.6 13.4L11.4 15.2L15 11.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function LogOutIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M14.5 7V5.8C14.5 4.8 13.7 4 12.7 4H6.8C5.8 4 5 4.8 5 5.8V18.2C5 19.2 5.8 20 6.8 20H12.7C13.7 20 14.5 19.2 14.5 18.2V17"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+      />
+      <path d="M10.5 12H19.5M19.5 12L16.5 9M19.5 12L16.5 15" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function TrashBinIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path d="M4.8 7H19.2" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
+      <path d="M9.5 4.5H14.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
+      <path
+        d="M7 7L7.9 18.3C8 19.3 8.8 20 9.8 20H14.2C15.2 20 16 19.3 16.1 18.3L17 7"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M10.2 10.8V16.2M13.8 10.8V16.2" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PlusAddIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path d="M12 5.5V18.5M5.5 12H18.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 
 /* ============================================================================
    MINI CHARACTER STAMP PORTRAITS (Matching Figma Storybook Characters 100%)
