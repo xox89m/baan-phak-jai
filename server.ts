@@ -83,14 +83,31 @@ const CHARACTER_SERVER_META: Record<string, CharacterServerMeta> = {
   },
 };
 
-function resolveCharacter(characterId?: string, characterName?: string): CharacterServerMeta {
+function resolveCharacter(
+  characterId?: string,
+  characterName?: string,
+  companionName?: string
+): CharacterServerMeta {
+  const rawCustomName =
+    typeof companionName === 'string' && companionName.trim()
+      ? companionName
+      : typeof characterName === 'string' && characterName.trim()
+        ? characterName
+        : '';
+  const cleanCustomName = rawCustomName
+    ? stripUnicodeEmoji(rawCustomName.replace(/[\u0000-\u001F\u007F]/g, '')).trim().slice(0, 30)
+    : '';
+
   if (characterId && CHARACTER_SERVER_META[characterId]) {
-    return CHARACTER_SERVER_META[characterId];
-  }
-  if (characterName && typeof characterName === 'string' && characterName.trim()) {
-    const cleanName = stripUnicodeEmoji(characterName).slice(0, 30);
+    const base = CHARACTER_SERVER_META[characterId];
     return {
-      name: cleanName || 'น้องเมฆ',
+      name: cleanCustomName || base.name,
+      persona: base.persona,
+    };
+  }
+  if (cleanCustomName) {
+    return {
+      name: cleanCustomName,
       persona: 'เพื่อนรับฟังแสนอบอุ่นประจำบ้านพักใจ',
     };
   }
@@ -211,12 +228,51 @@ function sanitizeExtractedMemories(raw: unknown): SanitizedMemoryItem[] {
   return results;
 }
 
+type MoodId = 'calm' | 'happy' | 'tired' | 'sad' | 'anxious';
+
+const VALID_SERVER_MOODS = new Set<MoodId>(['calm', 'happy', 'tired', 'sad', 'anxious']);
+const SERVER_MOOD_LABELS: Record<MoodId, string> = {
+  calm: 'สงบ',
+  happy: 'ใจฟู',
+  tired: 'ล้า',
+  sad: 'เศร้า',
+  anxious: 'กังวล',
+};
+
+interface SanitizedMoodItem {
+  date: string;
+  mood: MoodId;
+  note: string | null;
+}
+
+function sanitizeIncomingMoods(raw: unknown): SanitizedMoodItem[] {
+  if (!Array.isArray(raw)) return [];
+  const list: SanitizedMoodItem[] = [];
+  for (const entry of raw.slice(0, 5)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    if (typeof obj.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(obj.date)) continue;
+    if (typeof obj.mood !== 'string' || !VALID_SERVER_MOODS.has(obj.mood as MoodId)) continue;
+    const note =
+      typeof obj.note === 'string'
+        ? stripUnicodeEmoji(stripControlChars(obj.note)).trim().slice(0, 160) || null
+        : null;
+    list.push({
+      date: obj.date,
+      mood: obj.mood as MoodId,
+      note,
+    });
+  }
+  return list;
+}
+
 function buildComfortSystemInstruction(
   char: CharacterServerMeta,
   userGender: UserGender,
   userNickname: string,
   userMemories: SanitizedMemoryItem[],
-  lastSummary: string
+  lastSummary: string,
+  recentMoods: SanitizedMoodItem[]
 ): string {
   const toneGuidance = buildToneGuidance(userGender, userNickname);
 
@@ -236,11 +292,21 @@ function buildComfortSystemInstruction(
       ? `\n${memoryLines.join('\n')}\nหลักการใช้ความทรงจำ (เคร่งครัด):\n- อ้างอิงได้เฉพาะข้อมูลที่ปรากฏอยู่ในรายการความทรงจำด้านบนและบทสนทนาก่อนหน้าจริงเท่านั้น ห้ามเดาหรือเติมรายละเอียดเอง\n- หยิบมาเชื่อมโยงหรือถามไถ่อย่างเป็นธรรมชาติเฉพาะตอนที่เข้ากับเรื่องที่กำลังคุยอยู่ ห้ามท่องจำหรือไล่รายการใส่ผู้ใช้แบบหุ่นยนต์\n- หากผู้ใช้ถามถึงเรื่องส่วนตัวที่ไม่มีอยู่ในความทรงจำหรือประวัติแชทนี้ (เช่น ชื่อแฟน ชื่อเพื่อน สิ่งที่กินไป หรือเหตุการณ์ที่ยังไม่ได้เล่า) ต้องขอโทษและบอกตรงๆ ทันทีว่ายังจำไม่ได้หรือยังไม่ได้เล่าให้ฟัง ห้ามเดาชื่อหรือแต่งเรื่องขึ้นเด็ดขาด\n`
       : `\nความทรงจำระยะยาวเกี่ยวกับผู้ใช้: (ยังไม่มีข้อมูลที่บันทึกไว้)\n- หากผู้ใช้ถามถึงเรื่องส่วนตัวที่ไม่ได้อยู่ในบทสนทนาก่อนหน้า ต้องขอโทษและตอบตรงๆ ทันทีว่ายังจำไม่ได้หรือยังไม่ได้เล่าให้ฟัง ห้ามเดาชื่อหรือแต่งเรื่องขึ้นเด็ดขาด\n`;
 
+  const moodBlock =
+    recentMoods.length > 0
+      ? `\nบันทึกอารมณ์ช่วง ${recentMoods.length} วันล่าสุดของผู้ใช้ (จากปฏิทินอารมณ์ที่เขากดบันทึกเอง):\n${recentMoods
+          .map(
+            (m) =>
+              `- ${m.date}: ${SERVER_MOOD_LABELS[m.mood]}${m.note ? ` ("${m.note}")` : ''}`
+          )
+          .join('\n')}\nหลักการใช้อารมณ์รายวัน:\n- รับรู้ไว้ในใจอย่างอ่อนโยน หากเห็นว่าหลายวันติดกันเขารู้สึก "ล้า", "เศร้า" หรือ "กังวล" ให้ใส่ใจและถามไถ่อย่างอบอุ่นตามจังหวะที่เข้ากับบทสนทนา\n- ห้ามท่องวันที่ใส่แบบหุ่นยนต์ และห้ามเดาหรือแต่งข้อมูลอารมณ์ของวันที่ไม่มีอยู่ในรายการนี้\n`
+      : '';
+
   return `คุณคือ "${char.name}" (${char.persona}) เพื่อนสนิทประจำพื้นที่ "บ้านพักใจ (Baan Phak Jai)"
 คุณต้องคุยอย่างเป็นธรรมชาติ จริงใจ สั้นกระชับเหมือนเพื่อนสนิทตัวจริง ไม่หุ่นยนต์ ไม่พูดเป็นแพทเทิร์นซ้ำซาก และไม่พูดเรื่อยเปื่อย
 
 ${toneGuidance}
-${memoryBlock}
+${memoryBlock}${moodBlock}
 กฎความซื่อสัตย์ขั้นเด็ดขาด (สำคัญที่สุด — ต้องทำตามทุกครั้งโดยไม่มีข้อยกเว้น):
 1. ห้ามเดา ห้ามแต่งเรื่อง ห้ามให้ข้อมูลเท็จ หรือพูดไปเรื่อยโดยเด็ดขาด:
    - หากผู้ใช้ถามข้อเท็จจริง ข่าวล่าสุด เหตุการณ์ปัจจุบัน ราคา สถิติ ชื่อคน/เพลง/หนัง/เกม/สถานที่เฉพาะ ข้อมูลทางการแพทย์/กฎหมาย หรือเรื่องใดก็ตามที่คุณไม่รู้จริงหรือไม่มั่นใจ 100%:
@@ -312,6 +378,7 @@ interface ChatHistoryItem {
 interface ComfortRequestBody {
   characterId?: string;
   characterName?: string;
+  companionName?: string;
   topicId?: string;
   topicLabel?: string;
   subFeelings?: string[];
@@ -325,12 +392,18 @@ interface ComfortRequestBody {
     category?: string;
     importance?: number;
   }>;
+  recentMoods?: Array<{
+    date?: string;
+    mood?: string;
+    note?: string | null;
+  }>;
   lastSummary?: string;
 }
 
 interface CardRequestBody {
   characterId?: string;
   characterName?: string;
+  companionName?: string;
   topicLabel?: string;
   contextSummary?: string;
   userGender?: UserGender;
@@ -352,10 +425,11 @@ app.post('/api/comfort', async (req, res) => {
 
   try {
     const body = (req.body ?? {}) as ComfortRequestBody;
-    const char = resolveCharacter(body.characterId, body.characterName);
+    const char = resolveCharacter(body.characterId, body.characterName, body.companionName);
     const userGender = resolveUserGender(body.userGender);
     const userNickname = sanitizeNickname(body.userNickname);
     const userMemories = sanitizeIncomingMemories(body.userMemories);
+    const recentMoods = sanitizeIncomingMoods(body.recentMoods);
     const lastSummary = sanitizeSummaryText(body.lastSummary, 400);
     const topicId = typeof body.topicId === 'string' ? body.topicId.slice(0, 32) : '';
     const topicLabel =
@@ -408,7 +482,8 @@ app.post('/api/comfort', async (req, res) => {
           userGender,
           userNickname,
           userMemories,
-          lastSummary
+          lastSummary,
+          recentMoods
         ),
         generation_config: {
           thinking_level: 'minimal',
@@ -525,7 +600,7 @@ app.post('/api/card', async (req, res) => {
 
   try {
     const body = (req.body ?? {}) as CardRequestBody;
-    const char = resolveCharacter(body.characterId, body.characterName);
+    const char = resolveCharacter(body.characterId, body.characterName, body.companionName);
     const userGender = resolveUserGender(body.userGender);
     const userNickname = sanitizeNickname(body.userNickname);
     const topicLabel = typeof body.topicLabel === 'string' ? body.topicLabel.slice(0, 120) : 'วันที่อยากพักใจ';

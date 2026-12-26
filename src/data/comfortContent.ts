@@ -2,8 +2,10 @@ import type {
   CharacterId,
   CharacterProfile,
   ChatMessage,
+  CompanionNames,
   EncouragementCard,
   MemoryCategory,
+  MoodId,
   NongMekEmotion,
   TopicId,
   TopicOption,
@@ -99,16 +101,36 @@ export const CHARACTER_PROFILES: CharacterProfile[] = [
   },
 ];
 
+export const DEFAULT_COMPANION_NAMES: CompanionNames = {
+  cloud: '',
+  bird: '',
+  hamster: '',
+  dog: '',
+};
+
 export function getCharacterProfile(id: CharacterId): CharacterProfile {
   return CHARACTER_PROFILES.find((c) => c.id === id) ?? CHARACTER_PROFILES[0];
+}
+
+export function getCompanionDisplayName(
+  id: CharacterId,
+  customNames?: Partial<CompanionNames>
+): string {
+  const custom = customNames?.[id]?.trim().slice(0, 30);
+  if (custom) return custom;
+  return getCharacterProfile(id).name;
 }
 
 export function personalizeName(
   text: string,
   characterName: string,
-  profile?: UserProfile
+  profile?: UserProfile,
+  defaultCharacterName?: string
 ): string {
   let result = text.replaceAll('{name}', characterName);
+  if (defaultCharacterName && defaultCharacterName !== characterName) {
+    result = result.replaceAll(defaultCharacterName, characterName);
+  }
   if (!profile) return result;
 
   const trimmedNick = profile.nickname.trim();
@@ -567,9 +589,11 @@ export function pickFallbackComfort(
   turnIndex: number,
   characterId: CharacterId,
   profile?: UserProfile,
-  userMessage?: string
+  userMessage?: string,
+  customNames?: Partial<CompanionNames>
 ): FallbackComfortResponse {
-  const name = getCharacterProfile(characterId).name;
+  const baseProfile = getCharacterProfile(characterId);
+  const name = getCompanionDisplayName(characterId, customNames);
   const useCasual = topicId === 'casual' || isLikelyCasualMessage(userMessage);
 
   let raw: FallbackComfortResponse;
@@ -591,8 +615,8 @@ export function pickFallbackComfort(
   }
 
   return {
-    reply: personalizeName(raw.reply, name, profile),
-    gentleStep: raw.gentleStep ? personalizeName(raw.gentleStep, name, profile) : '',
+    reply: personalizeName(raw.reply, name, profile, baseProfile.name),
+    gentleStep: raw.gentleStep ? personalizeName(raw.gentleStep, name, profile, baseProfile.name) : '',
     emotion: raw.emotion,
   };
 }
@@ -601,9 +625,11 @@ export function pickFallbackCard(
   topicId: TopicId | undefined,
   characterId: CharacterId,
   excludeQuote?: string,
-  profile?: UserProfile
+  profile?: UserProfile,
+  customNames?: Partial<CompanionNames>
 ): EncouragementCard {
-  const name = getCharacterProfile(characterId).name;
+  const baseProfile = getCharacterProfile(characterId);
+  const name = getCompanionDisplayName(characterId, customNames);
   const topicPool = topicId ? BUILTIN_CARDS[topicId] : [];
   const allCards = Object.values(BUILTIN_CARDS).flat();
   const pool = topicPool.length > 0 ? [...topicPool, ...allCards] : allCards;
@@ -613,13 +639,67 @@ export function pickFallbackCard(
 
   return {
     ...picked,
-    title: personalizeName(picked.title, name, profile),
-    quote: personalizeName(picked.quote, name, profile),
-    gentleReminder: personalizeName(picked.gentleReminder, name, profile),
-    signature: personalizeName(picked.signature, name, profile),
+    title: personalizeName(picked.title, name, profile, baseProfile.name),
+    quote: personalizeName(picked.quote, name, profile, baseProfile.name),
+    gentleReminder: personalizeName(picked.gentleReminder, name, profile, baseProfile.name),
+    signature: personalizeName(picked.signature, name, profile, baseProfile.name),
     characterId,
   };
 }
+
+export interface MoodOptionMeta {
+  id: MoodId;
+  label: string;
+  dotColor: string;
+  softBg: string;
+  borderColor: string;
+}
+
+export const MOOD_OPTIONS: MoodOptionMeta[] = [
+  {
+    id: 'calm',
+    label: 'สงบ',
+    dotColor: '#6EB092',
+    softBg: 'rgba(155, 201, 179, 0.24)',
+    borderColor: '#6EB092',
+  },
+  {
+    id: 'happy',
+    label: 'ใจฟู',
+    dotColor: '#DFAB4E',
+    softBg: 'rgba(242, 198, 121, 0.26)',
+    borderColor: '#DFAB4E',
+  },
+  {
+    id: 'tired',
+    label: 'ล้า',
+    dotColor: '#9E87BC',
+    softBg: 'rgba(199, 182, 217, 0.26)',
+    borderColor: '#9E87BC',
+  },
+  {
+    id: 'sad',
+    label: 'เศร้า',
+    dotColor: '#6D98C9',
+    softBg: 'rgba(155, 188, 224, 0.25)',
+    borderColor: '#6D98C9',
+  },
+  {
+    id: 'anxious',
+    label: 'กังวล',
+    dotColor: '#D47B6C',
+    softBg: 'rgba(232, 169, 157, 0.26)',
+    borderColor: '#D47B6C',
+  },
+];
+
+export const MOOD_LABELS: Record<MoodId, string> = {
+  calm: 'สงบ',
+  happy: 'ใจฟู',
+  tired: 'ล้า',
+  sad: 'เศร้า',
+  anxious: 'กังวล',
+};
 
 export const MEMORY_CATEGORY_LABELS: Record<MemoryCategory, string> = {
   profile: 'ข้อมูลส่วนตัว',
@@ -669,9 +749,11 @@ export function buildWelcomeChatMessage(
   characterId: CharacterId,
   profile: UserProfile,
   memories: UserMemory[],
-  lastSummary: string
+  lastSummary: string,
+  customNames?: Partial<CompanionNames>
 ): ChatMessage {
   const char = getCharacterProfile(characterId);
+  const displayName = getCompanionDisplayName(characterId, customNames);
   const callName = getUserCallName(profile);
   const now = Date.now();
   const timestamp = new Date(now).toLocaleTimeString('th-TH', {
@@ -685,11 +767,11 @@ export function buildWelcomeChatMessage(
 
   let content: string;
   if (cleanSummary) {
-    content = `ยินดีต้อนรับกลับมานะ${nickSuffix} ${char.name}ยังจำเรื่อง "${cleanSummary}" ได้อยู่เลย\nวันนี้เป็นยังไงบ้าง เล่าให้ฟังได้เสมอนะ`;
+    content = `ยินดีต้อนรับกลับมานะ${nickSuffix} ${displayName}ยังจำเรื่อง "${cleanSummary}" ได้อยู่เลย\nวันนี้เป็นยังไงบ้าง เล่าให้ฟังได้เสมอนะ`;
   } else if (topMemory) {
-    content = `ดีใจที่แวะกลับมาคุยกันอีกนะ${nickSuffix} (${topMemory})\nวันนี้มีเรื่องอะไรอยากเล่า พิมพ์คุยกับ${char.name}ได้เลยนะ`;
+    content = `ดีใจที่แวะกลับมาคุยกันอีกนะ${nickSuffix} (${topMemory})\nวันนี้มีเรื่องอะไรอยากเล่า พิมพ์คุยกับ${displayName}ได้เลยนะ`;
   } else {
-    const baseGreeting = personalizeName(char.greetingLine, char.name, profile);
+    const baseGreeting = personalizeName(char.greetingLine, displayName, profile, char.name);
     content = `${baseGreeting}\nอยากระบายเรื่องเหนื่อยใจ หรือแค่ชวนคุยเล่นก็พิมพ์มาได้เลยนะ ${callName}`;
   }
 

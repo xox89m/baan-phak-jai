@@ -15,6 +15,7 @@ class AmbientAudioEngine {
 
   private currentPreset: AmbientPreset = 'off';
   private volume = 0.65;
+  private fadeMultiplier = 1;
   private chordIndex = 0;
 
   // Warm cozy Lo-fi Rhodes chords (Cmaj7 -> Am7 -> Fmaj7 -> G6)
@@ -263,7 +264,17 @@ class AmbientAudioEngine {
     this.volume = Math.max(0, Math.min(1, nextVolume));
     if (this.ctx && this.masterGain && this.currentPreset !== 'off') {
       const now = this.ctx.currentTime;
-      this.masterGain.gain.setTargetAtTime(Math.max(0.0001, this.volume * 0.9), now, 0.15);
+      const effective = Math.max(0.0001, this.volume * this.fadeMultiplier * 0.9);
+      this.masterGain.gain.setTargetAtTime(effective, now, 0.15);
+    }
+  }
+
+  public setFadeMultiplier(nextFactor: number) {
+    this.fadeMultiplier = Math.max(0, Math.min(1, nextFactor));
+    if (this.ctx && this.masterGain && this.currentPreset !== 'off') {
+      const now = this.ctx.currentTime;
+      const effective = Math.max(0.0001, this.volume * this.fadeMultiplier * 0.9);
+      this.masterGain.gain.setTargetAtTime(effective, now, 0.12);
     }
   }
 
@@ -275,6 +286,7 @@ class AmbientAudioEngine {
     this.currentPreset = preset;
 
     if (preset === 'off') {
+      this.fadeMultiplier = 1;
       this.stopMelodyLoop();
       if (this.ctx && this.masterGain && this.rainGain && this.windGain && this.musicGain) {
         const now = this.ctx.currentTime;
@@ -286,11 +298,16 @@ class AmbientAudioEngine {
       return;
     }
 
+    this.fadeMultiplier = 1;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain || !this.rainGain || !this.windGain || !this.musicGain) return;
 
     const now = ctx.currentTime;
-    this.masterGain.gain.setTargetAtTime(Math.max(0.0001, this.volume * 0.9), now, 0.4);
+    this.masterGain.gain.setTargetAtTime(
+      Math.max(0.0001, this.volume * this.fadeMultiplier * 0.9),
+      now,
+      0.4
+    );
 
     // Rain channel
     if (preset === 'rain' || preset === 'lofi-rain') {
@@ -340,6 +357,44 @@ class AmbientAudioEngine {
       osc.start(now);
       osc.stop(now + 1.7);
     });
+  }
+
+  /** Soft warm 2-note bell notification for Admin when a new user message arrives (works even if ambient music is off) */
+  public playAdminNotificationChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const notes = [587.33, 880.0]; // D5 -> A5 warm open fifth bell
+      notes.forEach((freq, i) => {
+        const now = ctx.currentTime + i * 0.14;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const overtoneGain = ctx.createGain();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.type = 'sine';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+        overtoneGain.gain.setValueAtTime(0.14, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.075, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+        osc.connect(gain);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 0.9);
+        overtone.stop(now + 0.9);
+      });
+    } catch {
+      // ignore autoplay block before user interaction
+    }
   }
 
   public playPetChime() {

@@ -118,6 +118,18 @@ export interface ChatMessage {
   createdAtMs?: number;
 }
 
+export type CompanionNames = Record<CharacterId, string>;
+
+export type MoodId = 'calm' | 'happy' | 'tired' | 'sad' | 'anxious';
+
+export interface DailyMoodEntry {
+  date: string; // YYYY-MM-DD
+  mood: MoodId;
+  note: string | null;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
 export interface AdminUserRoom {
   uid: string;
   displayName: string | null;
@@ -126,6 +138,7 @@ export interface AdminUserRoom {
   nickname: string;
   gender: UserGender;
   companionId: CharacterId;
+  companionNames?: CompanionNames;
   chatMode: ChatMode;
   hasUnreadForAdmin: boolean;
   lastMessagePreview: string;

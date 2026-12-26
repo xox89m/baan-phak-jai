@@ -23,8 +23,11 @@ import type {
   CharacterId,
   ChatMessage,
   ChatMode,
+  CompanionNames,
+  DailyMoodEntry,
   MemoryCategory,
   MessageSenderType,
+  MoodId,
   NewMemoryDraft,
   NongMekEmotion,
   ThemeConfig,
@@ -81,6 +84,8 @@ export function logFirestoreError(
 export const GUEST_MESSAGES_KEY = 'baan-phak-jai-guest-messages-v1';
 export const GUEST_MEMORIES_KEY = 'baan-phak-jai-guest-memories-v1';
 export const GUEST_SUMMARY_KEY = 'baan-phak-jai-guest-summary-v1';
+export const GUEST_COMPANION_NAMES_KEY = 'baan-phak-jai-companion-names-v1';
+export const GUEST_MOODS_KEY = 'baan-phak-jai-guest-moods-v1';
 
 /* ============================================================================
    STRICT SCHEMA SANITIZERS (100% aligned with Firestore Security Rules)
@@ -88,6 +93,8 @@ export const GUEST_SUMMARY_KEY = 'baan-phak-jai-guest-summary-v1';
 
 const VALID_GENDERS = new Set<UserGender>(['female', 'male', 'neutral']);
 const VALID_COMPANIONS = new Set<CharacterId>(['cloud', 'bird', 'hamster', 'dog']);
+const VALID_MOODS = new Set<MoodId>(['calm', 'happy', 'tired', 'sad', 'anxious']);
+const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_EMOTIONS = new Set<NongMekEmotion>([
   'greeting',
   'listening',
@@ -116,6 +123,40 @@ export function sanitizeCompanionId(val: unknown): CharacterId {
   return typeof val === 'string' && VALID_COMPANIONS.has(val as CharacterId)
     ? (val as CharacterId)
     : 'cloud';
+}
+
+export function sanitizeCompanionNames(raw: unknown): CompanionNames {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const cleanOne = (v: unknown): string => {
+    if (typeof v !== 'string') return '';
+    return v.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 30);
+  };
+  return {
+    cloud: cleanOne(obj.cloud),
+    bird: cleanOne(obj.bird),
+    hamster: cleanOne(obj.hamster),
+    dog: cleanOne(obj.dog),
+  };
+}
+
+export function hasAnyCustomCompanionName(names: CompanionNames): boolean {
+  return Boolean(names.cloud || names.bird || names.hamster || names.dog);
+}
+
+export function sanitizeMoodId(val: unknown): MoodId {
+  return typeof val === 'string' && VALID_MOODS.has(val as MoodId)
+    ? (val as MoodId)
+    : 'calm';
+}
+
+export function isValidMoodDateKey(val: unknown): val is string {
+  return typeof val === 'string' && DATE_KEY_REGEX.test(val);
+}
+
+export function sanitizeMoodNote(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 160);
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export function sanitizeNullableCompanionId(val: unknown): CharacterId | null {
@@ -384,41 +425,112 @@ export function saveGuestSummary(summary: string): void {
   }
 }
 
+export function loadGuestCompanionNames(): CompanionNames {
+  if (typeof window === 'undefined') return { cloud: '', bird: '', hamster: '', dog: '' };
+  try {
+    const raw = window.localStorage.getItem(GUEST_COMPANION_NAMES_KEY);
+    if (!raw) return { cloud: '', bird: '', hamster: '', dog: '' };
+    return sanitizeCompanionNames(JSON.parse(raw));
+  } catch {
+    return { cloud: '', bird: '', hamster: '', dog: '' };
+  }
+}
+
+export function saveGuestCompanionNames(names: CompanionNames): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      GUEST_COMPANION_NAMES_KEY,
+      JSON.stringify(sanitizeCompanionNames(names))
+    );
+  } catch {
+    // ignore
+  }
+}
+
+export function loadGuestMoods(): DailyMoodEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(GUEST_MOODS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .filter((item) => isValidMoodDateKey(item.date))
+      .map((item) => ({
+        date: item.date as string,
+        mood: sanitizeMoodId(item.mood),
+        note: sanitizeMoodNote(item.note),
+        createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+        updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : Date.now(),
+      }))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 120);
+  } catch {
+    return [];
+  }
+}
+
+export function saveGuestMoods(moods: DailyMoodEntry[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(GUEST_MOODS_KEY, JSON.stringify(moods.slice(0, 120)));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearGuestMoods(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(GUEST_MOODS_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 /* ============================================================================
-   CLOUD FIRESTORE OPERATIONS (/users/{uid}, messages, memories)
+   CLOUD FIRESTORE OPERATIONS (/users/{uid}, messages, memories, moods)
    ============================================================================ */
 
 export interface CloudUserSnapshot {
   profile: UserProfile;
   companionId: CharacterId;
+  companionNames: CompanionNames;
   chatMode: ChatMode;
   lastSummary: string;
   themeConfig?: Partial<ThemeConfig>;
   messages: ChatMessage[];
   memories: UserMemory[];
+  moods: DailyMoodEntry[];
   isNewCloudUser: boolean;
 }
 
 /**
- * Loads or creates /users/{uid} and merges/migrates Guest messages & memories
- * strictly adhering to Firestore Security Rules (immutable uid & createdAt on updates!).
+ * Loads or creates /users/{uid} and merges/migrates Guest messages, memories, companionNames, & moods
+ * strictly adhering to Firestore Security Rules (NEVER sends uid, createdAt, chatMode, or adminTypingAt on owner updates!).
  */
 export async function syncAndMigrateUserOnLogin(params: {
   user: User;
   localProfile: UserProfile;
   localCompanionId: CharacterId;
+  localCompanionNames: CompanionNames;
   localThemeConfig: ThemeConfig;
   guestMessages: ChatMessage[];
   guestMemories: UserMemory[];
+  guestMoods: DailyMoodEntry[];
   guestSummary: string;
 }): Promise<CloudUserSnapshot> {
   const {
     user,
     localProfile,
     localCompanionId,
+    localCompanionNames,
     localThemeConfig,
     guestMessages,
     guestMemories,
+    guestMoods,
     guestSummary,
   } = params;
 
@@ -427,6 +539,7 @@ export async function syncAndMigrateUserOnLogin(params: {
 
   let resolvedProfile: UserProfile;
   let resolvedCompanionId: CharacterId = sanitizeCompanionId(localCompanionId);
+  let resolvedCompanionNames: CompanionNames = sanitizeCompanionNames(localCompanionNames);
   let resolvedChatMode: ChatMode = 'ai';
   let resolvedSummary = sanitizeLastSummary(guestSummary);
   let resolvedThemeConfig: Partial<ThemeConfig> | undefined;
@@ -449,6 +562,7 @@ export async function syncAndMigrateUserOnLogin(params: {
       uid: user.uid,
       gender: resolvedProfile.gender,
       companionId: resolvedCompanionId,
+      companionNames: resolvedCompanionNames,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       displayName: sanitizeNullableString(user.displayName, 100),
@@ -463,10 +577,14 @@ export async function syncAndMigrateUserOnLogin(params: {
     const cloudGender = sanitizeGender(data.gender);
     const cloudNickname = sanitizeNickname(data.nickname);
     const cloudCompanion = sanitizeCompanionId(data.companionId);
+    const cloudCompanionNames = sanitizeCompanionNames(data.companionNames);
     const cloudSummary = sanitizeLastSummary(data.lastSummary);
     resolvedChatMode = sanitizeChatMode(data.chatMode);
 
     resolvedCompanionId = cloudCompanion;
+    resolvedCompanionNames = hasAnyCustomCompanionName(cloudCompanionNames)
+      ? cloudCompanionNames
+      : sanitizeCompanionNames(localCompanionNames);
     resolvedSummary = cloudSummary || sanitizeLastSummary(guestSummary);
     resolvedProfile = {
       gender: cloudGender,
@@ -478,7 +596,7 @@ export async function syncAndMigrateUserOnLogin(params: {
       resolvedThemeConfig = data.themeConfig as Partial<ThemeConfig>;
     }
 
-    // UPDATE /users/{uid}: NEVER send uid, createdAt, or chatMode!
+    // UPDATE /users/{uid}: NEVER send uid, createdAt, chatMode, or adminTypingAt!
     const updatePayload: Record<string, unknown> = {
       displayName: sanitizeNullableString(user.displayName, 100),
       email: sanitizeNullableString(user.email, 200),
@@ -491,6 +609,9 @@ export async function syncAndMigrateUserOnLogin(params: {
     }
     if (!cloudSummary && resolvedSummary) {
       updatePayload.lastSummary = sanitizeLastSummary(resolvedSummary);
+    }
+    if (!hasAnyCustomCompanionName(cloudCompanionNames) && hasAnyCustomCompanionName(resolvedCompanionNames)) {
+      updatePayload.companionNames = resolvedCompanionNames;
     }
 
     await updateDoc(userRef, updatePayload);
@@ -567,6 +688,48 @@ export async function syncAndMigrateUserOnLogin(params: {
     clearGuestMemories();
   }
 
+  // Load existing Cloud moods (latest 90 days)
+  const moodsCol = collection(db, 'users', user.uid, 'moods');
+  let cloudMoods: DailyMoodEntry[] = [];
+  try {
+    const moodQuery = query(moodsCol, orderBy('date', 'desc'), limit(90));
+    const moodSnap = await getDocs(moodQuery);
+    cloudMoods = moodSnap.docs
+      .map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        const dateKey = isValidMoodDateKey(data.date) ? data.date : d.id;
+        return {
+          date: dateKey,
+          mood: sanitizeMoodId(data.mood),
+          note: sanitizeMoodNote(data.note),
+          createdAt: toMillis(data.createdAt),
+          updatedAt: toMillis(data.updatedAt),
+        };
+      })
+      .filter((entry) => isValidMoodDateKey(entry.date));
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.LIST, `users/${user.uid}/moods`);
+  }
+
+  // Migrate Guest moods into Cloud without overwriting existing cloud dates
+  const mergedMoodsMap = new Map<string, DailyMoodEntry>();
+  cloudMoods.forEach((m) => mergedMoodsMap.set(m.date, m));
+  if (guestMoods.length > 0) {
+    for (const gm of guestMoods.slice(0, 30)) {
+      if (!isValidMoodDateKey(gm.date) || mergedMoodsMap.has(gm.date)) continue;
+      try {
+        const savedMood = await saveCloudMoodEntry(user.uid, gm.date, gm.mood, gm.note);
+        mergedMoodsMap.set(savedMood.date, savedMood);
+      } catch {
+        // non-blocking
+      }
+    }
+    clearGuestMoods();
+  }
+  const mergedMoods = Array.from(mergedMoodsMap.values()).sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+
   // Sort memories by importance desc, then updatedAt desc
   mergedMemories.sort((a, b) => {
     if (b.importance !== a.importance) return b.importance - a.importance;
@@ -576,23 +739,27 @@ export async function syncAndMigrateUserOnLogin(params: {
   return {
     profile: resolvedProfile,
     companionId: resolvedCompanionId,
+    companionNames: resolvedCompanionNames,
     chatMode: resolvedChatMode,
     lastSummary: resolvedSummary,
     themeConfig: resolvedThemeConfig,
     messages: mergedMessages,
     memories: mergedMemories,
+    moods: mergedMoods,
     isNewCloudUser,
   };
 }
 
 /**
- * Updates mutable fields on /users/{uid}. NEVER sends uid or createdAt!
+ * Updates mutable fields on /users/{uid}.
+ * NEVER sends uid, createdAt, chatMode, or adminTypingAt!
  */
 export async function updateCloudUserFields(
   uid: string,
   fields: {
     gender?: UserGender;
     companionId?: CharacterId;
+    companionNames?: CompanionNames;
     nickname?: string;
     lastSummary?: string;
     themeConfig?: ThemeConfig;
@@ -609,6 +776,9 @@ export async function updateCloudUserFields(
   if (fields.companionId !== undefined) {
     payload.companionId = sanitizeCompanionId(fields.companionId);
   }
+  if (fields.companionNames !== undefined) {
+    payload.companionNames = sanitizeCompanionNames(fields.companionNames);
+  }
   if (fields.nickname !== undefined) {
     payload.nickname = sanitizeNickname(fields.nickname);
   }
@@ -620,6 +790,99 @@ export async function updateCloudUserFields(
   }
 
   await updateDoc(userRef, payload);
+}
+
+/**
+ * Save or update a daily mood entry at /users/{uid}/moods/{YYYY-MM-DD}.
+ * Strictly matches Firestore Rules:
+ * - CREATE (setDoc): { date, mood, note, createdAt, updatedAt }
+ * - UPDATE (updateDoc): { mood, note, updatedAt } (NEVER modifies date or createdAt!)
+ */
+export async function saveCloudMoodEntry(
+  uid: string,
+  dateKey: string,
+  mood: MoodId,
+  note?: string | null
+): Promise<DailyMoodEntry> {
+  if (!isValidMoodDateKey(dateKey)) {
+    throw new Error(`Invalid mood date key: ${dateKey}`);
+  }
+  const cleanMood = sanitizeMoodId(mood);
+  const cleanNote = sanitizeMoodNote(note);
+  const moodRef = doc(db, 'users', uid, 'moods', dateKey);
+
+  try {
+    const existing = await getDoc(moodRef);
+    const nowMs = Date.now();
+    if (!existing.exists()) {
+      await setDoc(moodRef, {
+        date: dateKey,
+        mood: cleanMood,
+        note: cleanNote,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return {
+        date: dateKey,
+        mood: cleanMood,
+        note: cleanNote,
+        createdAt: nowMs,
+        updatedAt: nowMs,
+      };
+    }
+
+    await updateDoc(moodRef, {
+      mood: cleanMood,
+      note: cleanNote,
+      updatedAt: serverTimestamp(),
+    });
+    const prevData = existing.data() as Record<string, unknown>;
+    return {
+      date: dateKey,
+      mood: cleanMood,
+      note: cleanNote,
+      createdAt: toMillis(prevData.createdAt) || nowMs,
+      updatedAt: nowMs,
+    };
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.WRITE, `users/${uid}/moods/${dateKey}`);
+    throw error;
+  }
+}
+
+/**
+ * Real-time listener on /users/{uid}/moods (latest 90 entries).
+ */
+export function subscribeToUserMoods(
+  uid: string,
+  onMoods: (moods: DailyMoodEntry[]) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  const moodsCol = collection(db, 'users', uid, 'moods');
+  const q = query(moodsCol, orderBy('date', 'desc'), limit(90));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => {
+          const data = d.data() as Record<string, unknown>;
+          const dateKey = isValidMoodDateKey(data.date) ? data.date : d.id;
+          return {
+            date: dateKey,
+            mood: sanitizeMoodId(data.mood),
+            note: sanitizeMoodNote(data.note),
+            createdAt: toMillis(data.createdAt),
+            updatedAt: toMillis(data.updatedAt),
+          };
+        })
+        .filter((entry) => isValidMoodDateKey(entry.date));
+      onMoods(list);
+    },
+    (error) => {
+      logFirestoreError(error, FirestoreOperationType.LIST, `users/${uid}/moods`);
+      onError?.(error);
+    }
+  );
 }
 
 /**
@@ -775,10 +1038,12 @@ export async function clearAllCloudMemories(uid: string): Promise<void> {
 export interface LiveUserDocState {
   chatMode: ChatMode;
   lastSummary: string;
+  adminTypingAtMs: number;
+  companionNames?: CompanionNames;
 }
 
 /**
- * Live listener on /users/{uid} so the user immediately knows when Admin toggles chatMode.
+ * Live listener on /users/{uid} so the user immediately sees chatMode & adminTypingAt updates.
  */
 export function subscribeToUserDoc(
   uid: string,
@@ -794,6 +1059,10 @@ export function subscribeToUserDoc(
       onUpdate({
         chatMode: sanitizeChatMode(data.chatMode),
         lastSummary: sanitizeLastSummary(data.lastSummary),
+        adminTypingAtMs: data.adminTypingAt ? toMillis(data.adminTypingAt) : 0,
+        companionNames: data.companionNames
+          ? sanitizeCompanionNames(data.companionNames)
+          : undefined,
       });
     },
     (error) => {
@@ -850,6 +1119,9 @@ export function subscribeToAdminUsers(
           nickname: sanitizeNickname(data.nickname),
           gender: sanitizeGender(data.gender),
           companionId: sanitizeCompanionId(data.companionId),
+          companionNames: data.companionNames
+            ? sanitizeCompanionNames(data.companionNames)
+            : undefined,
           chatMode: sanitizeChatMode(data.chatMode),
           hasUnreadForAdmin: Boolean(data.hasUnreadForAdmin),
           lastMessagePreview:
@@ -940,7 +1212,22 @@ export async function adminMarkUserRead(targetUid: string): Promise<void> {
 }
 
 /**
- * Admin-only: send a live message to /users/{targetUid}/messages and update allowed preview fields.
+ * Admin-only: update live adminTypingAt status sending ONLY allowed admin update keys.
+ */
+export async function adminSetTypingStatus(targetUid: string, isTyping: boolean): Promise<void> {
+  const userRef = doc(db, 'users', targetUid);
+  try {
+    await updateDoc(userRef, {
+      adminTypingAt: isTyping ? serverTimestamp() : null,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    logFirestoreError(error, FirestoreOperationType.UPDATE, `users/${targetUid}`);
+  }
+}
+
+/**
+ * Admin-only: send a live message to /users/{targetUid}/messages and update allowed preview fields + clear typing.
  */
 export async function adminSendMessage(params: {
   targetUid: string;
@@ -975,6 +1262,7 @@ export async function adminSendMessage(params: {
       lastMessagePreview: trimmed.slice(0, 180),
       lastMessageAt: serverTimestamp(),
       hasUnreadForAdmin: false,
+      adminTypingAt: null,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

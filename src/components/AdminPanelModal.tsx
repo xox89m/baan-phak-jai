@@ -1,9 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getCharacterProfile, MEMORY_CATEGORY_LABELS } from '../data/comfortContent';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getCharacterProfile,
+  getCompanionDisplayName,
+  MEMORY_CATEGORY_LABELS,
+} from '../data/comfortContent';
 import {
   adminMarkUserRead,
   adminSendMessage,
   adminSetChatMode,
+  adminSetTypingStatus,
   subscribeToAdminUserMemories,
   subscribeToUserMessages,
 } from '../lib/firestoreStore';
@@ -74,6 +79,24 @@ export function AdminPanelModal({
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const typingTargetUidRef = useRef<string | null>(null);
+  const lastTypingSentMsRef = useRef<number>(0);
+  const typingIdleTimerRef = useRef<number | null>(null);
+
+  const clearAdminTyping = useCallback((explicitUid?: string | null) => {
+    if (typingIdleTimerRef.current !== null) {
+      window.clearTimeout(typingIdleTimerRef.current);
+      typingIdleTimerRef.current = null;
+    }
+    const target = explicitUid ?? typingTargetUidRef.current;
+    if (target) {
+      if (!explicitUid || typingTargetUidRef.current === explicitUid) {
+        typingTargetUidRef.current = null;
+        lastTypingSentMsRef.current = 0;
+      }
+      void adminSetTypingStatus(target, false);
+    }
+  }, []);
 
   // Put rooms with unread messages first, then most recently updated
   const sortedRooms = useMemo(() => {
@@ -166,9 +189,25 @@ export function AdminPanelModal({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [isOpen, selectedUid, messages.length]);
 
+  // Clear typing status whenever modal closes or component unmounts
+  useEffect(() => {
+    if (!isOpen) {
+      clearAdminTyping();
+    }
+  }, [isOpen, clearAdminTyping]);
+
+  useEffect(() => {
+    return () => {
+      clearAdminTyping();
+    };
+  }, [clearAdminTyping]);
+
   if (!isOpen) return null;
 
   const handleSelectRoom = (room: AdminUserRoom) => {
+    if (typingTargetUidRef.current && typingTargetUidRef.current !== room.uid) {
+      clearAdminTyping(typingTargetUidRef.current);
+    }
     setSelectedUid(room.uid);
     setMobileView('chat');
     setShowMemories(false);
@@ -176,6 +215,38 @@ export function AdminPanelModal({
     if (room.hasUnreadForAdmin) {
       void adminMarkUserRead(room.uid);
     }
+  };
+
+  const handleReplyTextChange = (nextValue: string) => {
+    setReplyText(nextValue);
+    if (!selectedRoom) return;
+
+    const uid = selectedRoom.uid;
+    if (!nextValue.trim()) {
+      if (typingTargetUidRef.current === uid) {
+        clearAdminTyping(uid);
+      }
+      return;
+    }
+
+    const now = Date.now();
+    const switchedTarget = typingTargetUidRef.current !== uid;
+    if (switchedTarget && typingTargetUidRef.current) {
+      clearAdminTyping(typingTargetUidRef.current);
+    }
+
+    if (switchedTarget || now - lastTypingSentMsRef.current >= 2500) {
+      typingTargetUidRef.current = uid;
+      lastTypingSentMsRef.current = now;
+      void adminSetTypingStatus(uid, true);
+    }
+
+    if (typingIdleTimerRef.current !== null) {
+      window.clearTimeout(typingIdleTimerRef.current);
+    }
+    typingIdleTimerRef.current = window.setTimeout(() => {
+      clearAdminTyping(uid);
+    }, 5000);
   };
 
   const handleToggleChatMode = async (nextMode: ChatMode) => {
@@ -194,6 +265,13 @@ export function AdminPanelModal({
   const handleSendAdminReply = async () => {
     const trimmed = replyText.trim();
     if (!selectedRoom || !trimmed || isSending) return;
+    if (typingIdleTimerRef.current !== null) {
+      window.clearTimeout(typingIdleTimerRef.current);
+      typingIdleTimerRef.current = null;
+    }
+    typingTargetUidRef.current = null;
+    lastTypingSentMsRef.current = 0;
+
     setIsSending(true);
     setErrorNotice(null);
     try {
@@ -212,6 +290,9 @@ export function AdminPanelModal({
   };
 
   const activeCompanion = selectedRoom ? getCharacterProfile(selectedRoom.companionId) : null;
+  const activeCompanionName = selectedRoom
+    ? getCompanionDisplayName(selectedRoom.companionId, selectedRoom.companionNames)
+    : activeCompanion?.name ?? null;
 
   return (
     <div
@@ -371,7 +452,7 @@ export function AdminPanelModal({
                             {room.chatMode === 'admin' ? 'แอดมินตอบเอง' : 'AI'}
                           </span>
                           <span className="truncate text-[10.5px] text-[var(--ink-muted)]">
-                            {getCharacterProfile(room.companionId).name}
+                            {getCompanionDisplayName(room.companionId, room.companionNames)}
                           </span>
                         </div>
                       </div>
@@ -408,7 +489,7 @@ export function AdminPanelModal({
                           {getRoomDisplayName(selectedRoom)}
                         </p>
                         <p className="truncate text-[11.5px] text-[var(--ink-secondary)]">
-                          {formatGenderThai(selectedRoom.gender)} · คุยกับ{activeCompanion?.name}
+                          {formatGenderThai(selectedRoom.gender)} · คุยกับ{activeCompanionName}
                         </p>
                       </div>
                     </div>
@@ -599,7 +680,7 @@ export function AdminPanelModal({
                           : 'sanctuary-subtle text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                       }`}
                     >
-                      ตอบเนียนๆ ในนาม{activeCompanion?.name ?? 'น้องตัวละคร'}
+                      ตอบเนียนๆ ในนาม{activeCompanionName ?? 'น้องตัวละคร'}
                     </button>
                   </div>
 
@@ -617,7 +698,7 @@ export function AdminPanelModal({
                       id="admin-reply-input"
                       rows={1}
                       value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
+                      onChange={(e) => handleReplyTextChange(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault();
@@ -627,7 +708,7 @@ export function AdminPanelModal({
                       placeholder={
                         persona === 'owner'
                           ? 'พิมพ์ตอบในนามเจ้าของบ้านพักใจ...'
-                          : `พิมพ์ตอบในนาม${activeCompanion?.name ?? 'น้องตัวละคร'}...`
+                          : `พิมพ์ตอบในนาม${activeCompanionName ?? 'น้องตัวละคร'}...`
                       }
                       className="prose-reading sanctuary-subtle max-h-28 min-h-[44px] flex-1 resize-none rounded-[16px] px-3.5 py-2 text-[14.5px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
                     />

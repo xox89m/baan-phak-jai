@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { CharacterId, UserGender, UserProfile } from '../types';
+import { CHARACTER_PROFILES } from '../data/comfortContent';
+import type { CharacterId, CompanionNames, UserGender, UserProfile } from '../types';
 import {
   CharacterAvatarIcon,
   CheckMarkIcon,
@@ -15,6 +16,7 @@ import { ModalShell } from './ModalShell';
 interface WelcomeProfileModalProps {
   isOpen: boolean;
   initialProfile: UserProfile;
+  initialCompanionNames: CompanionNames;
   characterId: CharacterId;
   characterName: string;
   isSignedIn: boolean;
@@ -22,7 +24,7 @@ interface WelcomeProfileModalProps {
   isAuthLoading?: boolean;
   authError?: string | null;
   onGoogleSignIn: () => void;
-  onSave: (profile: UserProfile) => void;
+  onSave: (profile: UserProfile, companionNames: CompanionNames) => void;
   onSkip: () => void;
 }
 
@@ -63,6 +65,7 @@ function GenderOptionIcon({ gender }: { gender: UserGender }) {
 export function WelcomeProfileModal({
   isOpen,
   initialProfile,
+  initialCompanionNames,
   characterId,
   characterName,
   isSignedIn,
@@ -75,21 +78,32 @@ export function WelcomeProfileModal({
 }: WelcomeProfileModalProps) {
   const [selectedGender, setSelectedGender] = useState<UserGender>(initialProfile.gender);
   const [nickname, setNickname] = useState<string>(initialProfile.nickname);
+  const [companionNames, setCompanionNames] = useState<CompanionNames>(initialCompanionNames);
 
   useEffect(() => {
     if (isOpen) {
       setSelectedGender(initialProfile.gender);
       setNickname(initialProfile.nickname);
+      setCompanionNames(initialCompanionNames);
     }
-  }, [isOpen, initialProfile.gender, initialProfile.nickname]);
+  }, [isOpen, initialProfile.gender, initialProfile.nickname, initialCompanionNames]);
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
-      gender: selectedGender,
-      nickname: nickname.trim().slice(0, 24),
-      completed: true,
-    });
+    const cleanedNames: CompanionNames = {
+      cloud: companionNames.cloud.trim().slice(0, 30),
+      bird: companionNames.bird.trim().slice(0, 30),
+      hamster: companionNames.hamster.trim().slice(0, 30),
+      dog: companionNames.dog.trim().slice(0, 30),
+    };
+    onSave(
+      {
+        gender: selectedGender,
+        nickname: nickname.trim().slice(0, 24),
+        completed: true,
+      },
+      cleanedNames
+    );
   };
 
   return (
@@ -231,6 +245,46 @@ export function WelcomeProfileModal({
               ? 'โปรไฟล์และความทรงจำของคุณถูกเก็บอย่างเป็นส่วนตัวในบัญชีของคุณเท่านั้น'
               : 'ในโหมด Guest ข้อมูลเก็บไว้เฉพาะในอุปกรณ์นี้เท่านั้น และล็อกอินซิงค์ข้ามเครื่องได้ทุกเมื่อ'}
           </p>
+        </div>
+
+        {/* Custom Companion Naming (Optional, tucked cleanly in Profile) */}
+        <div className="rounded-[20px] border border-[#DECDB8] bg-[#F3EADB] p-4 dark:border-white/15 dark:bg-[#242B3D]/90">
+          <p className="text-[13.5px] font-semibold text-[#2C241E] dark:text-[#F5EFE6]">
+            ตั้งชื่อให้น้องๆ เองได้ (ข้ามได้นะ)
+          </p>
+          <p className="mt-0.5 text-[12px] text-[#5E4F44] dark:text-[#C4D0E2]">
+            เว้นว่างไว้เพื่อใช้ชื่อเดิม น้องจะเรียกแทนตัวเองด้วยชื่อที่เธอตั้งให้
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {CHARACTER_PROFILES.map((item) => (
+              <label
+                key={item.id}
+                htmlFor={`companion-name-${item.id}`}
+                className="flex items-center gap-2.5 rounded-[14px] border border-[#DFCEBA] bg-[#FFFDF8] px-2.5 py-2 transition-colors focus-within:border-[var(--accent)] dark:border-white/15 dark:bg-[#1B2234] dark:focus-within:border-[var(--accent)]"
+              >
+                <CharacterAvatarIcon characterId={item.id} className="h-8 w-8 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <span className="block text-[11px] font-medium text-[#6C5D51] dark:text-[#A9B7CE]">
+                    {item.speciesLabel}
+                  </span>
+                  <input
+                    id={`companion-name-${item.id}`}
+                    type="text"
+                    maxLength={30}
+                    value={companionNames[item.id]}
+                    onChange={(e) =>
+                      setCompanionNames((prev) => ({
+                        ...prev,
+                        [item.id]: e.target.value,
+                      }))
+                    }
+                    placeholder={item.name}
+                    className="w-full bg-transparent text-[14px] font-medium text-[#2C241E] placeholder:text-[#8E7D6F] focus:outline-none dark:text-[#F5EFE6] dark:placeholder:text-[#8A98B3]"
+                  />
+                </div>
+              </label>
+            ))}
+          </div>
         </div>
 
         {/* Action Buttons */}

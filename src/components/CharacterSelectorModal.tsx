@@ -1,11 +1,12 @@
-import { CHARACTER_PROFILES } from '../data/comfortContent';
-import type { CharacterId } from '../types';
+import { CHARACTER_PROFILES, getCompanionDisplayName } from '../data/comfortContent';
+import type { CharacterId, CompanionNames } from '../types';
 import { CharacterAvatarIcon, CheckMarkIcon } from './CustomIcons';
 import { ModalShell } from './ModalShell';
 
 interface CharacterSelectorModalProps {
   isOpen: boolean;
   selectedCharacterId: CharacterId;
+  companionNames?: Partial<CompanionNames>;
   onSelect: (id: CharacterId) => void;
   onClose: () => void;
 }
@@ -13,6 +14,7 @@ interface CharacterSelectorModalProps {
 export function CharacterSelectorModal({
   isOpen,
   selectedCharacterId,
+  companionNames,
   onSelect,
   onClose,
 }: CharacterSelectorModalProps) {
@@ -27,6 +29,7 @@ export function CharacterSelectorModal({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {CHARACTER_PROFILES.map((profile) => {
           const active = profile.id === selectedCharacterId;
+          const displayName = getCompanionDisplayName(profile.id, companionNames);
           return (
             <button
               key={profile.id}
@@ -49,7 +52,7 @@ export function CharacterSelectorModal({
                   </span>
                   <div>
                     <p className="font-display text-base font-semibold text-[var(--ink-primary)]">
-                      {profile.name}
+                      {displayName}
                     </p>
                     <p className="text-[12.5px] text-[var(--ink-secondary)]">
                       {profile.speciesLabel}

@@ -831,6 +831,141 @@ export function AdminCareIcon({ className = 'h-4 w-4', ...props }: IconProps) {
   );
 }
 
+export function MicVoiceIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <rect
+        x="8.6"
+        y="3.5"
+        width="6.8"
+        height="11.2"
+        rx="3.4"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="1.85"
+      />
+      <path
+        d="M5.6 11.5C5.6 15.1 8.5 17.8 12 17.8C15.5 17.8 18.4 15.1 18.4 11.5"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+      />
+      <path d="M12 17.8V20.8M9.2 20.8H14.8" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SleepTimerIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path
+        d="M18.6 14.3A7.5 7.5 0 0 1 9.7 5.4A7.6 7.6 0 1 0 18.6 14.3Z"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path d="M15.2 5.4H18.4L15.4 8.6H18.6" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CalendarMoodIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <rect
+        x="3.8"
+        y="5.5"
+        width="16.4"
+        height="14.7"
+        rx="3.2"
+        fill="currentColor"
+        fillOpacity="0.12"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path d="M8 3.6V6.8M16 3.6V6.8M4 10H20" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <circle cx="9.2" cy="14.2" r="1.4" fill="currentColor" />
+      <circle cx="14.8" cy="14.2" r="1.4" fill="currentColor" fillOpacity="0.65" />
+    </svg>
+  );
+}
+
+export function ChevronLeftIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path d="M14.8 6.5L9.2 12L14.8 17.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon({ className = 'h-4 w-4', ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={`${base} ${className}`} aria-hidden="true" {...props}>
+      <path d="M9.2 6.5L14.8 12L9.2 17.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function MoodDotIcon({
+  mood,
+  className = 'h-6 w-6',
+}: {
+  mood: 'calm' | 'happy' | 'tired' | 'sad' | 'anxious';
+  className?: string;
+}) {
+  if (mood === 'calm') {
+    return (
+      <svg viewBox="0 0 28 28" fill="none" className={`${base} ${className}`} aria-hidden="true">
+        <circle cx="14" cy="14" r="11.5" fill="#9BC9B3" fillOpacity="0.28" stroke="#5E9E82" strokeWidth="1.7" />
+        <path d="M9.2 12.6C10.1 11.7 11.4 11.7 12.3 12.6" stroke="#3D7059" strokeWidth="1.65" strokeLinecap="round" />
+        <path d="M15.7 12.6C16.6 11.7 17.9 11.7 18.8 12.6" stroke="#3D7059" strokeWidth="1.65" strokeLinecap="round" />
+        <path d="M10.8 17.2C12.2 18.3 15.8 18.3 17.2 17.2" stroke="#3D7059" strokeWidth="1.65" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (mood === 'happy') {
+    return (
+      <svg viewBox="0 0 28 28" fill="none" className={`${base} ${className}`} aria-hidden="true">
+        <circle cx="14" cy="14" r="11.5" fill="#F2C679" fillOpacity="0.34" stroke="#D1953B" strokeWidth="1.7" />
+        <circle cx="10.4" cy="12" r="1.35" fill="#8C5B16" />
+        <circle cx="17.6" cy="12" r="1.35" fill="#8C5B16" />
+        <path d="M9.8 16C11.2 18.4 16.8 18.4 18.2 16" stroke="#8C5B16" strokeWidth="1.75" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (mood === 'tired') {
+    return (
+      <svg viewBox="0 0 28 28" fill="none" className={`${base} ${className}`} aria-hidden="true">
+        <circle cx="14" cy="14" r="11.5" fill="#C7B6D9" fillOpacity="0.34" stroke="#8A72A6" strokeWidth="1.7" />
+        <path d="M8.8 12.8H12.2M15.8 12.8H19.2" stroke="#5E4878" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M11.2 17.4H16.8" stroke="#5E4878" strokeWidth="1.65" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (mood === 'sad') {
+    return (
+      <svg viewBox="0 0 28 28" fill="none" className={`${base} ${className}`} aria-hidden="true">
+        <circle cx="14" cy="14" r="11.5" fill="#9BBCE0" fillOpacity="0.32" stroke="#5D87B8" strokeWidth="1.7" />
+        <circle cx="10.4" cy="12.2" r="1.3" fill="#3B5D85" />
+        <circle cx="17.6" cy="12.2" r="1.3" fill="#3B5D85" />
+        <path d="M10.4 18.2C11.8 16.5 16.2 16.5 17.6 18.2" stroke="#3B5D85" strokeWidth="1.65" strokeLinecap="round" />
+        <path d="M18.6 14.4C18.6 14.4 19.8 15.8 19.8 16.5C19.8 17.1 19.3 17.6 18.6 17.6C18 17.6 17.5 17.1 17.5 16.5C17.5 15.8 18.6 14.4 18.6 14.4Z" fill="#5D87B8" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 28 28" fill="none" className={`${base} ${className}`} aria-hidden="true">
+      <circle cx="14" cy="14" r="11.5" fill="#E8A99D" fillOpacity="0.34" stroke="#C46B5C" strokeWidth="1.7" />
+      <circle cx="10.4" cy="12.2" r="1.3" fill="#8A3E32" />
+      <circle cx="17.6" cy="12.2" r="1.3" fill="#8A3E32" />
+      <path d="M9.6 17.4C10.8 16.3 12 18.1 13.2 17C14.4 15.9 15.6 17.7 16.8 16.6C17.4 16.1 18 16.3 18.5 16.8" stroke="#8A3E32" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 
 /* ============================================================================
    MINI CHARACTER STAMP PORTRAITS (Matching Figma Storybook Characters 100%)

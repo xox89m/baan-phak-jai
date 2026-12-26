@@ -3,6 +3,7 @@ import { YOUTUBE_PRESETS } from '../data/comfortContent';
 import type { AmbientPreset, MusicSearchItem } from '../types';
 import { loadYoutubeIframeApi, type YTPlayerInstance } from '../utils/youtubeIframeApi';
 import { parseYoutubeUrl } from '../utils/youtubeParser';
+import { ambientAudio } from '../utils/ambientAudio';
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -16,6 +17,7 @@ import {
   ResetLoopIcon,
   SearchLensIcon,
   SkipNextIcon,
+  SleepTimerIcon,
   SpinnerRingIcon,
   VideoFrameIcon,
   VideoHideIcon,
@@ -118,6 +120,21 @@ const CURATED_INITIAL_TRACKS: MusicSearchItem[] = YOUTUBE_PRESETS.map((preset) =
 });
 
 type YoutubePlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+type SleepDurationMinutes = 0 | 15 | 30 | 60;
+
+const SLEEP_TIMER_OPTIONS: Array<{ minutes: SleepDurationMinutes; label: string }> = [
+  { minutes: 0, label: 'ปิด' },
+  { minutes: 15, label: '15 นาที' },
+  { minutes: 30, label: '30 นาที' },
+  { minutes: 60, label: '60 นาที' },
+];
+
+function formatSleepCountdown(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 const MAX_CONSECUTIVE_SKIPS = 5;
 
@@ -217,11 +234,19 @@ export function MusicPlayerShell({
   const featuredFallbackAttemptedRef = useRef(false);
   const lastHandledFeaturedTriggerRef = useRef(0);
 
+  // Bedtime Sleep Timer state (lives at top level so timer stays active after modal closes)
+  const [sleepMinutes, setSleepMinutes] = useState<SleepDurationMinutes>(0);
+  const [sleepEndMs, setSleepEndMs] = useState<number | null>(null);
+  const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
+  const sleepFadeFactorRef = useRef<number>(1);
+  const onSelectPresetRef = useRef(onSelectPreset);
+  onSelectPresetRef.current = onSelectPreset;
+
   useEffect(() => {
     volumeRef.current = volume;
     if (ytPlayerRef.current && ytPlayerReadyRef.current) {
       try {
-        ytPlayerRef.current.setVolume(Math.round(volume * 100));
+        ytPlayerRef.current.setVolume(Math.round(volume * 100 * sleepFadeFactorRef.current));
       } catch {
         // ignore if player is initializing
       }
@@ -288,10 +313,40 @@ export function MusicPlayerShell({
     }
   }, [clearAutoSkipTimer]);
 
+  const resetSleepFade = useCallback(() => {
+    sleepFadeFactorRef.current = 1;
+    ambientAudio.setFadeMultiplier(1);
+    if (ytPlayerRef.current && ytPlayerReadyRef.current) {
+      try {
+        ytPlayerRef.current.setVolume(Math.round(volumeRef.current * 100));
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const handleSelectSleepTimer = useCallback(
+    (minutes: SleepDurationMinutes) => {
+      resetSleepFade();
+      if (minutes === 0) {
+        setSleepMinutes(0);
+        setSleepEndMs(null);
+        setSleepRemainingSec(null);
+        return;
+      }
+      const endMs = Date.now() + minutes * 60 * 1000;
+      setSleepMinutes(minutes);
+      setSleepEndMs(endMs);
+      setSleepRemainingSec(minutes * 60);
+    },
+    [resetSleepFade]
+  );
+
   // Cleanup on full component unmount
   useEffect(() => {
     return () => {
       searchAbortRef.current?.abort();
+      ambientAudio.setFadeMultiplier(1);
       destroyYtPlayer();
     };
   }, [destroyYtPlayer]);
@@ -304,6 +359,60 @@ export function MusicPlayerShell({
     setUseDirectIframeFallback(false);
     consecutiveSkipCountRef.current = 0;
   }, [destroyYtPlayer]);
+
+  // Bedtime Sleep Timer tick & smooth 10-second fade-out for both built-in Web Audio & YouTube
+  useEffect(() => {
+    if (sleepEndMs === null) return;
+
+    const tick = () => {
+      const remainingMs = sleepEndMs - Date.now();
+      if (remainingMs <= 0) {
+        sleepFadeFactorRef.current = 1;
+        setSleepEndMs(null);
+        setSleepMinutes(0);
+        setSleepRemainingSec(null);
+
+        // Stop built-in ambient audio & restore fade multiplier for next manual play
+        onSelectPresetRef.current('off');
+        ambientAudio.setFadeMultiplier(1);
+
+        // Pause YouTube smoothly and restore saved volume for next manual play
+        if (ytPlayerRef.current && ytPlayerReadyRef.current) {
+          try {
+            ytPlayerRef.current.pauseVideo();
+            ytPlayerRef.current.setVolume(Math.round(volumeRef.current * 100));
+            setPlaybackStatus('paused');
+          } catch {
+            stopYoutubePlayback();
+          }
+        } else if (activeTrackRef.current) {
+          stopYoutubePlayback();
+        }
+        return;
+      }
+
+      setSleepRemainingSec(Math.ceil(remainingMs / 1000));
+
+      if (remainingMs <= 10_000) {
+        const factor = Math.max(0, Math.min(1, remainingMs / 10_000));
+        sleepFadeFactorRef.current = factor;
+        ambientAudio.setFadeMultiplier(factor);
+        if (ytPlayerRef.current && ytPlayerReadyRef.current) {
+          try {
+            ytPlayerRef.current.setVolume(Math.round(volumeRef.current * 100 * factor));
+          } catch {
+            // ignore
+          }
+        }
+      } else if (sleepFadeFactorRef.current !== 1) {
+        resetSleepFade();
+      }
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 250);
+    return () => window.clearInterval(intervalId);
+  }, [sleepEndMs, resetSleepFade, stopYoutubePlayback]);
 
   // Forward-declared ref so YT.Player callbacks always call the latest playTrack / skip handler
   const handleEmbedErrorRef = useRef<(errorCode: number) => void>(() => {});
@@ -724,6 +833,10 @@ export function MusicPlayerShell({
   };
 
   const handleStopAll = () => {
+    resetSleepFade();
+    setSleepMinutes(0);
+    setSleepEndMs(null);
+    setSleepRemainingSec(null);
     onSelectPreset('off');
     stopYoutubePlayback();
   };
@@ -833,6 +946,45 @@ export function MusicPlayerShell({
                   <MusicNoteIcon className="h-4 w-4" />
                   <span>เพลงในตัว (ไม่มีโฆษณา)</span>
                 </button>
+              </div>
+
+              {/* Compact Bedtime Sleep Timer Bar */}
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--ink-secondary)]">
+                  <SleepTimerIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                  <span>ตั้งเวลาปิดเพลง</span>
+                  {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
+                    <span className="ml-1 inline-flex items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--accent)] tabular-nums">
+                      {formatSleepCountdown(sleepRemainingSec)}
+                      {sleepRemainingSec <= 10 ? ' · ค่อยๆ เบาลง' : ''}
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="ตั้งเวลาปิดเพลงอัตโนมัติ"
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  {SLEEP_TIMER_OPTIONS.map((opt) => {
+                    const active = sleepMinutes === opt.minutes;
+                    return (
+                      <button
+                        key={opt.minutes}
+                        type="button"
+                        onClick={() => handleSelectSleepTimer(opt.minutes)}
+                        aria-pressed={active}
+                        className={`min-h-[32px] rounded-full border px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors ${
+                          active
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs'
+                            : 'sanctuary-subtle text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -1397,6 +1549,18 @@ export function MusicPlayerShell({
               {/* Controls */}
               {activeTrack ? (
                 <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                  {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
+                    <button
+                      type="button"
+                      onClick={onOpen}
+                      aria-label={`ปิดเพลงอัตโนมัติใน ${formatSleepCountdown(sleepRemainingSec)}`}
+                      title="ตั้งเวลาปิดเพลงอัตโนมัติ"
+                      className="inline-flex h-10 items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-[var(--accent)] tabular-nums transition-colors hover:brightness-95"
+                    >
+                      <SleepTimerIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{formatSleepCountdown(sleepRemainingSec)}</span>
+                    </button>
+                  )}
                   {/* Play / Pause */}
                   <button
                     type="button"
@@ -1472,6 +1636,18 @@ export function MusicPlayerShell({
                 </div>
               ) : (
                 <div className="flex shrink-0 items-center gap-1.5">
+                  {sleepRemainingSec !== null && sleepRemainingSec > 0 && (
+                    <button
+                      type="button"
+                      onClick={onOpen}
+                      aria-label={`ปิดเพลงอัตโนมัติใน ${formatSleepCountdown(sleepRemainingSec)}`}
+                      title="ตั้งเวลาปิดเพลงอัตโนมัติ"
+                      className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11.5px] font-semibold whitespace-nowrap text-[var(--accent)] tabular-nums transition-colors hover:brightness-95"
+                    >
+                      <SleepTimerIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{formatSleepCountdown(sleepRemainingSec)}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={onOpen}

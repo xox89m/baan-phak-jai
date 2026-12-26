@@ -21,6 +21,7 @@ import {
   LogOutIcon,
   LoveLetterIcon,
   MemoryBookIcon,
+  MicVoiceIcon,
   MusicNoteIcon,
   PaletteLightIcon,
   PhoneCareIcon,
@@ -43,7 +44,7 @@ import {
   CHARACTER_PROFILES,
   CHAT_STARTER_CHIPS,
   getCharacterProfile,
-  getUserCallName,
+  getCompanionDisplayName,
   personalizeName,
   pickFallbackCard,
   pickFallbackComfort,
@@ -73,16 +74,22 @@ import {
   clearGuestMessages,
   deleteCloudMemory,
   filterNewUniqueMemories,
+  loadGuestCompanionNames,
   loadGuestMemories,
   loadGuestMessages,
+  loadGuestMoods,
   loadGuestSummary,
   markOwnerUserMessageSent,
+  saveCloudMoodEntry,
+  saveGuestCompanionNames,
   saveGuestMemories,
   saveGuestMessages,
+  saveGuestMoods,
   saveGuestSummary,
   subscribeToAdminUsers,
   subscribeToUserDoc,
   subscribeToUserMessages,
+  subscribeToUserMoods,
   syncAndMigrateUserOnLogin,
   updateCloudUserFields,
 } from './lib/firestoreStore';
@@ -93,7 +100,10 @@ import type {
   CharacterId,
   ChatMessage,
   ChatMode,
+  CompanionNames,
+  DailyMoodEntry,
   EncouragementCard,
+  MoodId,
   NewMemoryDraft,
   NongMekEmotion,
   SurfaceStyle,
@@ -105,6 +115,38 @@ import type {
 } from './types';
 import { ambientAudio } from './utils/ambientAudio';
 import { characterAudio } from './utils/characterAudio';
+
+interface BrowserSpeechRecognitionResult {
+  readonly isFinal: boolean;
+  readonly 0: { readonly transcript: string };
+}
+
+interface BrowserSpeechRecognitionEvent {
+  readonly results: {
+    readonly length: number;
+    [index: number]: BrowserSpeechRecognitionResult;
+  };
+}
+
+interface BrowserSpeechRecognitionErrorEvent {
+  readonly error?: string;
+}
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: BrowserSpeechRecognitionErrorEvent) => void) | null;
+  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
 const CHARACTER_STORAGE_KEY = 'baan-phak-jai-character';
 const USER_PROFILE_STORAGE_KEY = 'baan-phak-jai-user-profile-v1';
@@ -191,16 +233,17 @@ export default function App() {
   const activePalette = ATMOSPHERE_PALETTES[themeConfig.atmosphere];
   const cardThemeMode: ThemeMode = activePalette.isDark ? 'twilight' : 'daylight';
 
-  // Companion character state
+  // Companion character & custom naming state
   const [characterId, setCharacterId] = useState<CharacterId>(loadSavedCharacter);
+  const [companionNames, setCompanionNames] = useState<CompanionNames>(loadGuestCompanionNames);
   const character = getCharacterProfile(characterId);
+  const activeCompanionName = getCompanionDisplayName(character.id, companionNames);
 
   // User profile (gender style + optional nickname)
   const [userProfile, setUserProfile] = useState<UserProfile>(loadSavedUserProfile);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(
     () => !loadSavedUserProfile().completed
   );
-  const userCallName = getUserCallName(userProfile);
 
   // Firebase Authentication & Cloud Firestore sync state
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -213,14 +256,17 @@ export default function App() {
   const isHydratingCloudRef = useRef(false);
   const themeSyncTimerRef = useRef<number | null>(null);
 
-  // Long-Term Memories & Session Summary (Cloud when signed in, localStorage when Guest)
+  // Long-Term Memories, Daily Moods & Session Summary (Cloud when signed in, localStorage when Guest)
   const [memories, setMemories] = useState<UserMemory[]>(loadGuestMemories);
+  const [moods, setMoods] = useState<DailyMoodEntry[]>(loadGuestMoods);
   const [lastSummary, setLastSummary] = useState<string>(loadGuestSummary);
   const [isMemoryModalOpen, setIsMemoryModalOpen] = useState(false);
 
   // Chat-First Conversation State & Live Admin Takeover State
   const [activeTopicId, setActiveTopicId] = useState<TopicId>('custom');
   const [chatMode, setChatMode] = useState<ChatMode>('ai');
+  const [adminTypingAtMs, setAdminTypingAtMs] = useState<number>(0);
+  const [typingNowMs, setTypingNowMs] = useState<number>(() => Date.now());
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
   const [adminRooms, setAdminRooms] = useState<AdminUserRoom[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -231,12 +277,20 @@ export default function App() {
         loadSavedCharacter(),
         loadSavedUserProfile(),
         loadGuestMemories(),
-        loadGuestSummary()
+        loadGuestSummary(),
+        loadGuestCompanionNames()
       ),
     ];
   });
   const [chatInput, setChatInput] = useState('');
   const [isReplying, setIsReplying] = useState(false);
+
+  // Thai Voice-to-Text (Web Speech API) state
+  const [isVoiceListening, setIsVoiceListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const speechRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const voiceBaseInputRef = useRef<string>('');
+  const voiceNoticeTimerRef = useRef<number | null>(null);
 
   // Mobile collapsible companion stage state
   const [isMobileStageExpanded, setIsMobileStageExpanded] = useState(false);
@@ -244,23 +298,35 @@ export default function App() {
   // Latest state refs for async Auth / Cloud sync callbacks
   const userProfileRef = useRef(userProfile);
   const characterIdRef = useRef(characterId);
+  const companionNamesRef = useRef(companionNames);
   const themeConfigRef = useRef(themeConfig);
   const messagesRef = useRef(messages);
   const memoriesRef = useRef(memories);
+  const moodsRef = useRef(moods);
   const lastSummaryRef = useRef(lastSummary);
   const chatModeRef = useRef(chatMode);
   const rememberedFactsMapRef = useRef<Map<string, string[]>>(new Map());
   const lastSeenAdminMsgIdRef = useRef<string | null>(null);
+  const adminUnreadHydratedRef = useRef<boolean>(false);
+  const prevAdminUnreadMapRef = useRef<Map<string, number>>(new Map());
   userProfileRef.current = userProfile;
   characterIdRef.current = characterId;
+  companionNamesRef.current = companionNames;
   themeConfigRef.current = themeConfig;
   messagesRef.current = messages;
   memoriesRef.current = memories;
+  moodsRef.current = moods;
   lastSummaryRef.current = lastSummary;
   chatModeRef.current = chatMode;
 
   const isAdmin = isAdminUser(authUser);
-  const hasAdminUnread = isAdmin && adminRooms.some((room) => room.hasUnreadForAdmin);
+  const adminUnreadCount = isAdmin
+    ? adminRooms.filter((room) => room.hasUnreadForAdmin).length
+    : 0;
+  const hasAdminUnread = adminUnreadCount > 0;
+  const isAdminTyping = Boolean(
+    authUser && adminTypingAtMs > 0 && typingNowMs - adminTypingAtMs <= 6000
+  );
 
   // Independent companion activity SFX toggle
   const [charSfxEnabled, setCharSfxEnabled] = useState<boolean>(() => characterAudio.isEnabled());
@@ -324,7 +390,7 @@ export default function App() {
     }
   }, [characterId]);
 
-  // Persist Guest messages, memories, and summary locally when signed out
+  // Persist Guest messages, memories, companionNames, moods, and summary locally when signed out
   useEffect(() => {
     if (!authUser) {
       saveGuestMessages(messages);
@@ -339,9 +405,35 @@ export default function App() {
 
   useEffect(() => {
     if (!authUser) {
+      saveGuestMoods(moods);
+    }
+  }, [moods, authUser]);
+
+  useEffect(() => {
+    if (!authUser) {
+      saveGuestCompanionNames(companionNames);
+    }
+  }, [companionNames, authUser]);
+
+  useEffect(() => {
+    if (!authUser) {
       saveGuestSummary(lastSummary);
     }
   }, [lastSummary, authUser]);
+
+  // Auto-expire live admin typing bubble after 6 seconds without running an idle timer
+  useEffect(() => {
+    if (!adminTypingAtMs) return;
+    setTypingNowMs(Date.now());
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setTypingNowMs(now);
+      if (now - adminTypingAtMs > 6500) {
+        setAdminTypingAtMs(0);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [adminTypingAtMs]);
 
   // Subscribe to Firebase Auth & hydrate/migrate Cloud Firestore data automatically
   useEffect(() => {
@@ -355,8 +447,11 @@ export default function App() {
         setAuthUser(null);
         setIsAccountMenuOpen(false);
         setChatMode('ai');
+        setAdminTypingAtMs(0);
         setAdminRooms([]);
         setIsAdminPanelOpen(false);
+        adminUnreadHydratedRef.current = false;
+        prevAdminUnreadMapRef.current.clear();
         rememberedFactsMapRef.current.clear();
         lastSeenAdminMsgIdRef.current = null;
         return;
@@ -373,9 +468,11 @@ export default function App() {
           user,
           localProfile: userProfileRef.current,
           localCompanionId: characterIdRef.current,
+          localCompanionNames: companionNamesRef.current,
           localThemeConfig: themeConfigRef.current,
           guestMessages: messagesRef.current,
           guestMemories: memoriesRef.current,
+          guestMoods: moodsRef.current,
           guestSummary: lastSummaryRef.current,
         });
 
@@ -389,7 +486,10 @@ export default function App() {
         }
 
         setCharacterId(snapshot.companionId);
+        setCompanionNames(snapshot.companionNames);
+        saveGuestCompanionNames(snapshot.companionNames);
         setMemories(snapshot.memories);
+        setMoods(snapshot.moods);
         setLastSummary(snapshot.lastSummary);
         setChatMode(snapshot.chatMode);
 
@@ -405,7 +505,8 @@ export default function App() {
               snapshot.companionId,
               snapshot.profile,
               snapshot.memories,
-              snapshot.lastSummary
+              snapshot.lastSummary,
+              snapshot.companionNames
             ),
           ]);
         }
@@ -435,7 +536,7 @@ export default function App() {
     };
   }, []);
 
-  // Real-time Firestore subscriptions for signed-in user (/users/{uid} & /users/{uid}/messages)
+  // Real-time Firestore subscriptions for signed-in user (/users/{uid}, messages, moods)
   useEffect(() => {
     if (!authUser || isCloudSyncing) return;
 
@@ -444,6 +545,13 @@ export default function App() {
 
     const unsubUserDoc = subscribeToUserDoc(uid, (liveDoc) => {
       setChatMode(liveDoc.chatMode);
+      setAdminTypingAtMs(liveDoc.adminTypingAtMs);
+      if (liveDoc.adminTypingAtMs > 0) {
+        setTypingNowMs(Date.now());
+      }
+      if (liveDoc.companionNames) {
+        setCompanionNames(liveDoc.companionNames);
+      }
       if (liveDoc.lastSummary !== lastSummaryRef.current) {
         setLastSummary(liveDoc.lastSummary);
       }
@@ -457,7 +565,8 @@ export default function App() {
             characterIdRef.current,
             userProfileRef.current,
             memoriesRef.current,
-            lastSummaryRef.current
+            lastSummaryRef.current,
+            companionNamesRef.current
           ),
         ]);
         return;
@@ -482,28 +591,71 @@ export default function App() {
       setMessages(enriched);
     });
 
+    const unsubMoods = subscribeToUserMoods(uid, (cloudMoods) => {
+      setMoods(cloudMoods);
+    });
+
     return () => {
       unsubUserDoc();
       unsubMessages();
+      unsubMoods();
     };
   }, [authUser, isCloudSyncing]);
 
-  // Strict Admin-only real-time listener on collection(db, 'users') for unread badge & live console
+  // Strict Admin-only real-time listener on collection(db, 'users') + soft 2-note chime on new unread
   useEffect(() => {
     if (!isAdmin) {
       setAdminRooms([]);
       setIsAdminPanelOpen(false);
+      adminUnreadHydratedRef.current = false;
+      prevAdminUnreadMapRef.current.clear();
       return;
     }
 
+    const adminUid = authUser?.uid;
     const unsubAdmin = subscribeToAdminUsers((rooms) => {
+      const nextUnreadMap = new Map<string, number>();
+      let hasNewIncomingUnread = false;
+
+      for (const room of rooms) {
+        if (!room.hasUnreadForAdmin) continue;
+        const stamp = Math.max(room.lastMessageAtMs, room.updatedAtMs);
+        nextUnreadMap.set(room.uid, stamp);
+
+        if (adminUnreadHydratedRef.current && room.uid !== adminUid) {
+          const prevStamp = prevAdminUnreadMapRef.current.get(room.uid);
+          if (prevStamp === undefined || stamp > prevStamp) {
+            hasNewIncomingUnread = true;
+          }
+        }
+      }
+
+      if (!adminUnreadHydratedRef.current) {
+        adminUnreadHydratedRef.current = true;
+      } else if (hasNewIncomingUnread) {
+        ambientAudio.playAdminNotificationChime();
+      }
+
+      prevAdminUnreadMapRef.current = nextUnreadMap;
       setAdminRooms(rooms);
     });
 
     return () => {
       unsubAdmin();
     };
-  }, [isAdmin]);
+  }, [isAdmin, authUser?.uid]);
+
+  // Browser tab unread badge for Admin: "(N) บ้านพักใจ"
+  useEffect(() => {
+    if (isAdmin && adminUnreadCount > 0) {
+      document.title = `(${adminUnreadCount}) บ้านพักใจ`;
+    } else {
+      document.title = 'บ้านพักใจ';
+    }
+    return () => {
+      document.title = 'บ้านพักใจ';
+    };
+  }, [isAdmin, adminUnreadCount]);
 
   // Close account dropdown on outside click or Escape
   useEffect(() => {
@@ -524,19 +676,25 @@ export default function App() {
     };
   }, [isAccountMenuOpen]);
 
-  // Clean up audio and timers on unmount
+  // Clean up audio, speech recognition, and timers on unmount
   useEffect(() => {
     return () => {
       if (petTimerRef.current) window.clearTimeout(petTimerRef.current);
       if (themeSyncTimerRef.current) window.clearTimeout(themeSyncTimerRef.current);
+      if (voiceNoticeTimerRef.current) window.clearTimeout(voiceNoticeTimerRef.current);
+      try {
+        speechRecognitionRef.current?.abort();
+      } catch {
+        // ignore
+      }
       ambientAudio.dispose();
     };
   }, []);
 
-  // Auto-scroll chat to newest message
+  // Auto-scroll chat to newest message or live typing bubble
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, isReplying]);
+  }, [messages, isReplying, isAdminTyping]);
 
   const handleGoogleSignIn = useCallback(async () => {
     if (isAuthLoading) return;
@@ -556,6 +714,9 @@ export default function App() {
     setIsAdminPanelOpen(false);
     setAdminRooms([]);
     setChatMode('ai');
+    setAdminTypingAtMs(0);
+    adminUnreadHydratedRef.current = false;
+    prevAdminUnreadMapRef.current.clear();
     rememberedFactsMapRef.current.clear();
     lastSeenAdminMsgIdRef.current = null;
     setAuthError(null);
@@ -563,13 +724,25 @@ export default function App() {
       await signOutAccount();
       const guestMsgs = loadGuestMessages();
       const guestMems = loadGuestMemories();
+      const guestMoodList = loadGuestMoods();
+      const guestNames = loadGuestCompanionNames();
       const guestSum = loadGuestSummary();
       setMemories(guestMems);
+      setMoods(guestMoodList);
+      setCompanionNames(guestNames);
       setLastSummary(guestSum);
       setMessages(
         guestMsgs.length > 0
           ? guestMsgs
-          : [buildWelcomeChatMessage(characterIdRef.current, userProfileRef.current, guestMems, guestSum)]
+          : [
+              buildWelcomeChatMessage(
+                characterIdRef.current,
+                userProfileRef.current,
+                guestMems,
+                guestSum,
+                guestNames
+              ),
+            ]
       );
       setEmotion('greeting');
     } catch {
@@ -592,31 +765,48 @@ export default function App() {
     }
   };
 
-  const handleSaveUserProfile = (nextProfile: UserProfile) => {
+  const handleSaveUserProfile = (nextProfile: UserProfile, nextCompanionNames: CompanionNames) => {
     const normalized: UserProfile = {
       gender: nextProfile.gender,
       nickname: nextProfile.nickname.trim().slice(0, 24),
       completed: true,
     };
+    const cleanedNames: CompanionNames = {
+      cloud: nextCompanionNames.cloud.trim().slice(0, 30),
+      bird: nextCompanionNames.bird.trim().slice(0, 30),
+      hamster: nextCompanionNames.hamster.trim().slice(0, 30),
+      dog: nextCompanionNames.dog.trim().slice(0, 30),
+    };
     setUserProfile(normalized);
+    setCompanionNames(cleanedNames);
     setIsProfileModalOpen(false);
     try {
       window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(normalized));
     } catch {
       // ignore
     }
+    saveGuestCompanionNames(cleanedNames);
 
     if (authUser) {
       updateCloudUserFields(authUser.uid, {
         gender: normalized.gender,
         nickname: normalized.nickname,
+        companionNames: cleanedNames,
       }).catch(() => {});
     }
 
     // Refresh initial welcome greeting if user hasn't sent a message yet
     setMessages((prev) => {
       if (prev.length === 1 && prev[0].id.startsWith('welcome-')) {
-        return [buildWelcomeChatMessage(characterId, normalized, memoriesRef.current, lastSummaryRef.current)];
+        return [
+          buildWelcomeChatMessage(
+            characterId,
+            normalized,
+            memoriesRef.current,
+            lastSummaryRef.current,
+            cleanedNames
+          ),
+        ];
       }
       return prev;
     });
@@ -663,7 +853,7 @@ export default function App() {
     const pool = character.petMessages;
     const rawReply = pool[petIndexRef.current % pool.length];
     petIndexRef.current += 1;
-    setPetReply(personalizeName(rawReply, character.name, userProfile));
+    setPetReply(personalizeName(rawReply, activeCompanionName, userProfile, character.name));
     characterAudio.play(characterId, 'petting', { force: true });
 
     if (petTimerRef.current) {
@@ -687,7 +877,13 @@ export default function App() {
     setActiveTopicId('custom');
     setChatInput('');
     setEmotion('greeting');
-    const welcome = buildWelcomeChatMessage(characterId, userProfile, memories, lastSummary);
+    const welcome = buildWelcomeChatMessage(
+      characterId,
+      userProfile,
+      memories,
+      lastSummary,
+      companionNames
+    );
     setMessages([welcome]);
     if (!authUser) {
       saveGuestMessages([welcome]);
@@ -737,7 +933,13 @@ export default function App() {
     setLastSummary('');
     setActiveTopicId('custom');
     setEmotion('greeting');
-    const freshWelcome = buildWelcomeChatMessage(characterId, userProfile, memoriesRef.current, '');
+    const freshWelcome = buildWelcomeChatMessage(
+      characterId,
+      userProfile,
+      memoriesRef.current,
+      '',
+      companionNamesRef.current
+    );
     setMessages([freshWelcome]);
   };
 
@@ -750,8 +952,132 @@ export default function App() {
     setMemories([]);
   };
 
+  // Daily Mood Check-In Save (Cloud Firestore or Guest localStorage)
+  const handleSaveMood = async (dateKey: string, mood: MoodId, note: string | null) => {
+    const cleanNote = note && note.trim() ? note.trim().slice(0, 160) : null;
+    if (authUser) {
+      const saved = await saveCloudMoodEntry(authUser.uid, dateKey, mood, cleanNote);
+      setMoods((prev) => {
+        const filtered = prev.filter((item) => item.date !== saved.date);
+        return [saved, ...filtered].sort((a, b) => b.date.localeCompare(a.date));
+      });
+    } else {
+      const now = Date.now();
+      setMoods((prev) => {
+        const existing = prev.find((item) => item.date === dateKey);
+        const entry: DailyMoodEntry = {
+          date: dateKey,
+          mood,
+          note: cleanNote,
+          createdAt: existing?.createdAt ?? now,
+          updatedAt: now,
+        };
+        const filtered = prev.filter((item) => item.date !== dateKey);
+        return [entry, ...filtered].sort((a, b) => b.date.localeCompare(a.date));
+      });
+    }
+  };
+
+  const showTempVoiceNotice = useCallback((message: string) => {
+    setVoiceNotice(message);
+    if (voiceNoticeTimerRef.current !== null) {
+      window.clearTimeout(voiceNoticeTimerRef.current);
+    }
+    voiceNoticeTimerRef.current = window.setTimeout(() => {
+      setVoiceNotice(null);
+      voiceNoticeTimerRef.current = null;
+    }, 4500);
+  }, []);
+
+  const stopVoiceInput = useCallback(() => {
+    if (speechRecognitionRef.current) {
+      try {
+        speechRecognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
+      speechRecognitionRef.current = null;
+    }
+    setIsVoiceListening(false);
+  }, []);
+
+  const handleToggleVoiceInput = useCallback(() => {
+    if (isVoiceListening) {
+      stopVoiceInput();
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: BrowserSpeechRecognitionCtor;
+      webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
+    };
+    const SpeechCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechCtor) {
+      showTempVoiceNotice('เบราว์เซอร์นี้ยังไม่รองรับการพิมพ์ด้วยเสียง ลองเปิดผ่าน Chrome หรือ Edge นะ');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechCtor();
+      recognition.lang = 'th-TH';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      voiceBaseInputRef.current = chatInput.trim();
+
+      recognition.onstart = () => {
+        setIsVoiceListening(true);
+        setVoiceNotice(null);
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i += 1) {
+          const piece = event.results[i]?.[0]?.transcript ?? '';
+          transcript += piece;
+        }
+        const cleaned = transcript.trim();
+        const base = voiceBaseInputRef.current;
+        if (cleaned) {
+          setChatInput(base ? `${base} ${cleaned}` : cleaned);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setIsVoiceListening(false);
+        speechRecognitionRef.current = null;
+        if (event.error === 'aborted') return;
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          showTempVoiceNotice('ยังไม่ได้อนุญาตใช้ไมโครโฟน ลองเปิดสิทธิ์ไมค์ที่แถบเบราว์เซอร์นะ');
+        } else if (event.error === 'no-speech') {
+          showTempVoiceNotice('ยังไม่ได้ยินเสียงพูด ลองกดไมค์แล้วพูดใหม่อีกครั้งนะ');
+        } else {
+          showTempVoiceNotice('ระบบรับเสียงขัดข้องชั่วคราว ลองพิมพ์หรือกดไมค์ใหม่อีกครั้งนะ');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsVoiceListening(false);
+        speechRecognitionRef.current = null;
+        chatInputRef.current?.focus();
+      };
+
+      speechRecognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsVoiceListening(false);
+      speechRecognitionRef.current = null;
+      showTempVoiceNotice('ไม่สามารถเปิดไมโครโฟนได้ในขณะนี้ ลองตรวจสอบสิทธิ์เบราว์เซอร์นะ');
+    }
+  }, [chatInput, isVoiceListening, showTempVoiceNotice, stopVoiceInput]);
+
   // Core Chat Request with Live Admin Takeover Bypass & Long-Term AI Memory Injection
   const handleSendChatMessage = async (overrideText?: string, starterTopicId?: TopicId) => {
+    if (isVoiceListening) {
+      stopVoiceInput();
+    }
     const text = (overrideText ?? chatInput).trim();
     if (!text || isReplying) return;
 
@@ -805,6 +1131,10 @@ export default function App() {
     setEmotion('listening');
 
     const activeProfile = getCharacterProfile(characterId);
+    const companionDisplayName = getCompanionDisplayName(
+      activeProfile.id,
+      companionNamesRef.current
+    );
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 16000);
 
@@ -814,6 +1144,11 @@ export default function App() {
         category: m.category,
         importance: m.importance,
       }));
+      const recentMoodsPayload = moodsRef.current.slice(0, 5).map((m) => ({
+        date: m.date,
+        mood: m.mood,
+        note: m.note ?? null,
+      }));
 
       const response = await fetch('/api/comfort', {
         method: 'POST',
@@ -821,7 +1156,8 @@ export default function App() {
         signal: controller.signal,
         body: JSON.stringify({
           characterId: activeProfile.id,
-          characterName: activeProfile.name,
+          characterName: companionDisplayName,
+          companionName: companionDisplayName,
           topicId: effectiveTopicId,
           topicLabel: activeTopicOption.title,
           userMessage: text,
@@ -830,6 +1166,7 @@ export default function App() {
           userGender: userProfile.gender,
           userNickname: userProfile.nickname,
           userMemories: memoriesPayload,
+          recentMoods: recentMoodsPayload,
           lastSummary: lastSummaryRef.current,
         }),
       });
@@ -940,7 +1277,8 @@ export default function App() {
         assistantTurnCount,
         activeProfile.id,
         userProfile,
-        text
+        text,
+        companionNamesRef.current
       );
       setEmotion(fallback.emotion);
 
@@ -1014,7 +1352,8 @@ export default function App() {
         signal: controller.signal,
         body: JSON.stringify({
           characterId: character.id,
-          characterName: character.name,
+          characterName: activeCompanionName,
+          companionName: activeCompanionName,
           topicLabel,
           userGender: userProfile.gender,
           userNickname: userProfile.nickname,
@@ -1035,7 +1374,15 @@ export default function App() {
       if (!data.quote) throw new Error('Empty quote');
       setCardData({ ...data, topicId: activeTopicId, characterId: character.id });
     } catch {
-      setCardData(pickFallbackCard(activeTopicId, character.id, cardData?.quote, userProfile));
+      setCardData(
+        pickFallbackCard(
+          activeTopicId,
+          character.id,
+          cardData?.quote,
+          userProfile,
+          companionNamesRef.current
+        )
+      );
     } finally {
       window.clearTimeout(timeoutId);
       setIsCardLoading(false);
@@ -1323,7 +1670,7 @@ export default function App() {
                   <div className="sanctuary-subtle flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
                     <CompanionMascot
                       characterId={character.id}
-                      characterName={character.name}
+                      characterName={activeCompanionName}
                       emotion={emotion}
                       isThinking={isReplying}
                       size="xs"
@@ -1334,7 +1681,7 @@ export default function App() {
                   </div>
                   <div className="min-w-0">
                     <p className="font-display truncate text-[15px] font-semibold text-[var(--ink-primary)]">
-                      {character.name}
+                      {activeCompanionName}
                     </p>
                     {petReply && (
                       <p className="truncate text-[12px] text-[var(--ink-secondary)]">
@@ -1373,7 +1720,7 @@ export default function App() {
                 <div className="animate-fade-up mt-3 border-t border-[var(--border-hairline)] pt-3">
                   <CompanionStage
                     characterId={character.id}
-                    characterName={character.name}
+                    characterName={activeCompanionName}
                     emotion={emotion}
                     isThinking={isReplying}
                     petReply={petReply}
@@ -1390,6 +1737,7 @@ export default function App() {
                   >
                     {CHARACTER_PROFILES.map((item) => {
                       const active = item.id === character.id;
+                      const stampName = getCompanionDisplayName(item.id, companionNames);
                       return (
                         <button
                           key={item.id}
@@ -1403,7 +1751,7 @@ export default function App() {
                           }`}
                         >
                           <CharacterAvatarIcon characterId={item.id} className="h-7 w-7" />
-                          <span className="truncate">{item.name}</span>
+                          <span className="max-w-full truncate">{stampName}</span>
                         </button>
                       );
                     })}
@@ -1466,8 +1814,8 @@ export default function App() {
             <div className="sanctuary-surface rounded-[28px] p-5">
               {/* Minimal Companion Name */}
               <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="font-display text-[17.5px] font-semibold text-[var(--ink-primary)]">
-                  {character.name}
+                <p className="font-display truncate text-[17.5px] font-semibold text-[var(--ink-primary)]">
+                  {activeCompanionName}
                 </p>
                 <button
                   type="button"
@@ -1483,7 +1831,7 @@ export default function App() {
               {/* Open Interactive Living Stage */}
               <CompanionStage
                 characterId={character.id}
-                characterName={character.name}
+                characterName={activeCompanionName}
                 emotion={emotion}
                 isThinking={isReplying}
                 petReply={petReply}
@@ -1501,6 +1849,7 @@ export default function App() {
               >
                 {CHARACTER_PROFILES.map((item) => {
                   const active = item.id === character.id;
+                  const stampName = getCompanionDisplayName(item.id, companionNames);
                   return (
                     <button
                       key={item.id}
@@ -1514,7 +1863,7 @@ export default function App() {
                       }`}
                     >
                       <CharacterAvatarIcon characterId={item.id} className="h-7.5 w-7.5" />
-                      <span className="truncate">{item.name}</span>
+                      <span className="max-w-full truncate">{stampName}</span>
                     </button>
                   );
                 })}
@@ -1590,7 +1939,7 @@ export default function App() {
                   </span>
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <p className="font-display truncate text-[15.5px] font-semibold text-[var(--ink-primary)]">
-                      {character.name}
+                      {activeCompanionName}
                     </p>
                     {authUser && chatMode === 'admin' && (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-[var(--accent)]">
@@ -1669,7 +2018,7 @@ export default function App() {
                                 </span>
                               ) : (
                                 <span className="font-display text-[13px] font-semibold text-[var(--accent)]">
-                                  {msgChar.name}
+                                  {getCompanionDisplayName(msgChar.id, companionNames)}
                                 </span>
                               )}
                               <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
@@ -1710,7 +2059,20 @@ export default function App() {
                   <div className="animate-fade-up flex flex-col items-start">
                     <div className="sanctuary-subtle inline-flex items-center gap-2 rounded-[20px] rounded-tl-[6px] px-4 py-2.5 text-[13.5px] text-[var(--ink-secondary)]">
                       <CharacterAvatarIcon characterId={character.id} className="h-5.5 w-5.5" />
-                      <span className="font-prose">{character.name}กำลังพิมพ์...</span>
+                      <span className="font-prose">{activeCompanionName}กำลังพิมพ์...</span>
+                    </div>
+                  </div>
+                )}
+
+                {!isReplying && isAdminTyping && (
+                  <div className="animate-fade-up flex flex-col items-start">
+                    <div className="sanctuary-subtle inline-flex items-center gap-2.5 rounded-[20px] rounded-tl-[6px] px-4 py-2.5 text-[13.5px] text-[var(--ink-secondary)]">
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span className="typing-dot typing-dot-1 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                      </span>
+                      <span className="font-prose">กำลังพิมพ์...</span>
                     </div>
                   </div>
                 )}
@@ -1718,7 +2080,7 @@ export default function App() {
                 <div ref={chatEndRef} />
               </div>
 
-              {/* 5 Short Quick Chips + Clean Chat Composer */}
+              {/* 5 Short Quick Chips + Clean Chat Composer with Thai Voice-to-Text Mic */}
               <div className="chat-sanctuary-chrome relative z-10 border-t border-[var(--border-hairline)] px-4 py-3.5 sm:px-7 sm:py-4">
                 <div
                   aria-label="ทางลัดเริ่มคุย"
@@ -1744,17 +2106,26 @@ export default function App() {
                   })}
                 </div>
 
+                {voiceNotice && (
+                  <p
+                    role="status"
+                    className="mb-2 text-[12px] font-medium text-[var(--accent)]"
+                  >
+                    {voiceNotice}
+                  </p>
+                )}
+
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleSendChatMessage();
                   }}
-                  className="flex items-end gap-2.5"
+                  className="flex items-end gap-2"
                 >
                   <label htmlFor="chat-reply-input" className="sr-only">
                     {authUser && chatMode === 'admin'
                       ? 'พิมพ์ข้อความคุยสดกับแอดมิน'
-                      : `พิมพ์ข้อความคุยกับ${character.name}`}
+                      : `พิมพ์ข้อความคุยกับ${activeCompanionName}`}
                   </label>
                   <textarea
                     ref={chatInputRef}
@@ -1769,12 +2140,38 @@ export default function App() {
                       }
                     }}
                     placeholder={
-                      authUser && chatMode === 'admin'
-                        ? 'พิมพ์คุยสดกับเจ้าของบ้านพักใจ...'
-                        : `พิมพ์คุยกับ${character.name}...`
+                      isVoiceListening
+                        ? 'กำลังฟังเสียงพูดภาษาไทย...'
+                        : authUser && chatMode === 'admin'
+                          ? 'พิมพ์คุยสดกับเจ้าของบ้านพักใจ...'
+                          : `พิมพ์คุยกับ${activeCompanionName}...`
                     }
                     className="prose-reading sanctuary-subtle max-h-32 min-h-[46px] flex-1 resize-none rounded-[18px] px-4 py-2.5 text-[15px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
+
+                  {/* Compact Thai Voice-to-Text Mic Button */}
+                  <button
+                    type="button"
+                    disabled={isReplying}
+                    onClick={handleToggleVoiceInput}
+                    aria-label={isVoiceListening ? 'หยุดรับเสียงพูด' : 'พูดเป็นข้อความภาษาไทย'}
+                    aria-pressed={isVoiceListening}
+                    title={isVoiceListening ? 'กำลังฟังอยู่ · แตะเพื่อหยุด' : 'พูดแทนการพิมพ์'}
+                    className={`relative inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border transition-all active:scale-[0.96] disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] ${
+                      isVoiceListening
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'sanctuary-subtle text-[var(--ink-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--accent)]'
+                    }`}
+                  >
+                    {isVoiceListening && (
+                      <span
+                        aria-hidden="true"
+                        className="animate-mic-pulse pointer-events-none absolute inset-0 rounded-full border-2 border-[var(--accent)]"
+                      />
+                    )}
+                    <MicVoiceIcon className="h-4.5 w-4.5" />
+                  </button>
+
                   <button
                     type="submit"
                     disabled={isReplying || !chatInput.trim()}
@@ -1794,8 +2191,9 @@ export default function App() {
       <WelcomeProfileModal
         isOpen={isProfileModalOpen}
         initialProfile={userProfile}
+        initialCompanionNames={companionNames}
         characterId={character.id}
-        characterName={character.name}
+        characterName={activeCompanionName}
         isSignedIn={Boolean(authUser)}
         authUserLabel={authUser?.email || authUser?.displayName || null}
         isAuthLoading={isAuthLoading}
@@ -1809,8 +2207,9 @@ export default function App() {
         isOpen={isMemoryModalOpen}
         onClose={() => setIsMemoryModalOpen(false)}
         characterId={character.id}
-        characterName={character.name}
+        characterName={activeCompanionName}
         memories={memories}
+        moods={moods}
         lastSummary={lastSummary}
         isSignedIn={Boolean(authUser)}
         userEmail={authUser?.email}
@@ -1819,6 +2218,7 @@ export default function App() {
         onGoogleSignIn={handleGoogleSignIn}
         onAddMemory={handleAddMemory}
         onDeleteMemory={handleDeleteMemory}
+        onSaveMood={handleSaveMood}
         onClearChat={handleClearChat}
         onClearMemories={handleClearMemories}
       />
@@ -1833,6 +2233,7 @@ export default function App() {
       <CharacterSelectorModal
         isOpen={isCharacterModalOpen}
         selectedCharacterId={character.id}
+        companionNames={companionNames}
         onSelect={handleSelectCharacter}
         onClose={() => setIsCharacterModalOpen(false)}
       />
@@ -1840,11 +2241,12 @@ export default function App() {
       <HugOverlay
         isOpen={isHugOpen}
         characterId={character.id}
-        characterName={character.name}
+        characterName={activeCompanionName}
         message={personalizeName(
           character.hugMessages[hugMessageIndex % character.hugMessages.length],
-          character.name,
-          userProfile
+          activeCompanionName,
+          userProfile,
+          character.name
         )}
         hugCount={hugCount}
         onHugAgain={handleHugAgain}
@@ -1854,7 +2256,7 @@ export default function App() {
       <BreathingModal
         isOpen={isBreathingOpen}
         characterId={character.id}
-        characterName={character.name}
+        characterName={activeCompanionName}
         onClose={() => setIsBreathingOpen(false)}
       />
 
@@ -1864,7 +2266,7 @@ export default function App() {
         isLoading={isCardLoading}
         theme={cardThemeMode}
         characterId={character.id}
-        characterName={character.name}
+        characterName={activeCompanionName}
         onRefresh={() => fetchEncouragementCard(true)}
         onClose={() => setIsCardOpen(false)}
       />
