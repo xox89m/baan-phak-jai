@@ -14,6 +14,7 @@ import {
   CloudSyncIcon,
   CompanionSwitchIcon,
   DaySunIcon,
+  GlassSurfaceIcon,
   GoogleGIcon,
   HugArmsIcon,
   LogOutIcon,
@@ -35,6 +36,7 @@ import { LiquidGlassFilters } from './components/LiquidGlassFilters';
 import { LivingThemeBackdrop } from './components/LivingThemeBackdrop';
 import { MemoryModal } from './components/MemoryModal';
 import { MusicPlayerShell } from './components/MusicPlayerShell';
+import { SanctuaryHero } from './components/SanctuaryHero';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
 import { WelcomeProfileModal } from './components/WelcomeProfileModal';
 import {
@@ -179,6 +181,10 @@ function mergeCloudThemeConfig(
 }
 
 export default function App() {
+  // Editorial WebGL 2 Liquid Ripple Cover + Featured Song Trigger
+  const [showHero, setShowHero] = useState(true);
+  const [featuredPlayTrigger, setFeaturedPlayTrigger] = useState(0);
+
   // Full 6-Atmosphere + Liquid Glass/Paper/Minimal Theme Studio State
   const [themeConfig, setThemeConfig] = useState<ThemeConfig>(loadSavedThemeConfig);
   const lastLightAtmoRef = useRef<AtmosphereId>('warm');
@@ -932,6 +938,38 @@ export default function App() {
     fetchEncouragementCard(false);
   };
 
+  const handleEnterFromHero = useCallback(() => {
+    setShowHero(false);
+  }, []);
+
+  const handleHeroOpenCompanions = useCallback(() => {
+    setShowHero(false);
+    setIsCharacterModalOpen(true);
+  }, []);
+
+  const handleHeroOpenThemes = useCallback(() => {
+    setShowHero(false);
+    setIsThemeStudioOpen(true);
+  }, []);
+
+  const handleHeroOpenMemoryBook = useCallback(() => {
+    setShowHero(false);
+    setIsMemoryModalOpen(true);
+  }, []);
+
+  const handleHeroPlayPhoneNumber = useCallback(() => {
+    setFeaturedPlayTrigger((prev) => prev + 1);
+  }, []);
+
+  const handleHeroGoogleAction = useCallback(() => {
+    if (authUser) {
+      setShowHero(false);
+      setIsMemoryModalOpen(true);
+      return;
+    }
+    void handleGoogleSignIn();
+  }, [authUser, handleGoogleSignIn]);
+
   const isAnyMusicActive = audioPreset !== 'off' || hasActiveYoutube;
   const accountShortName =
     userProfile.nickname.trim() ||
@@ -944,34 +982,66 @@ export default function App() {
       : null;
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-hidden text-[var(--ink-primary)] transition-colors duration-500">
-      <LiquidGlassFilters />
-      <LivingThemeBackdrop
-        atmosphere={themeConfig.atmosphere}
-        surface={themeConfig.surface}
-        lightIntensity={themeConfig.lightIntensity}
-      />
-
-      {/* TOP BAR: Brand + Google Auth / Cloud Status + Memory Book + Music + Theme + Light/Dark */}
-      <header className="sticky top-0 z-30 mx-auto w-full max-w-[1240px] px-3 pt-2.5 sm:px-6 sm:pt-3.5">
-        <div className="sanctuary-chrome flex items-center justify-between gap-2 rounded-[22px] px-3 py-2 sm:px-4.5 sm:py-2.5">
-          {/* Brand Mark */}
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px] border border-[var(--accent-border)] bg-[var(--accent-soft)] sm:h-10 sm:w-10">
-              <BrandCloudSealIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-display truncate text-[17px] leading-tight font-semibold tracking-tight whitespace-nowrap text-[var(--ink-primary)] sm:text-[19px]">
-                บ้านพักใจ
-              </h1>
-              <p className="hidden truncate text-[11.5px] text-[var(--ink-muted)] sm:block">
-                {authUser ? 'พื้นที่พักใจ · จำบนคลาวด์แล้ว' : 'พื้นที่พักใจส่วนตัว · โหมด Guest'}
-              </p>
+    <>
+      {showHero ? (
+        <>
+          <SanctuaryHero
+            isSignedIn={Boolean(authUser)}
+            isAuthLoading={isAuthLoading}
+            isMusicPlaying={isAnyMusicActive}
+            onEnterChat={handleEnterFromHero}
+            onOpenCompanions={handleHeroOpenCompanions}
+            onOpenThemes={handleHeroOpenThemes}
+            onOpenMemoryBook={handleHeroOpenMemoryBook}
+            onPlayPhoneNumber={handleHeroPlayPhoneNumber}
+            onGoogleSignIn={handleHeroGoogleAction}
+          />
+          {authError && (
+            <div
+              role="alert"
+              className="fixed top-4 left-1/2 z-[80] flex w-[min(92vw,460px)] -translate-x-1/2 items-center justify-between gap-3 border border-white/25 bg-black/90 px-4 py-2.5 text-[13px] text-white backdrop-blur-md"
+            >
+              <span>{authError}</span>
+              <button
+                type="button"
+                onClick={() => setAuthError(null)}
+                aria-label="ปิดข้อความแจ้งเตือน"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-white/15"
+              >
+                <CloseXIcon className="h-3.5 w-3.5" />
+              </button>
             </div>
-          </div>
+          )}
+        </>
+      ) : (
+        <div className="relative flex min-h-screen flex-col overflow-x-hidden text-[var(--ink-primary)] transition-colors duration-500">
+          <LiquidGlassFilters />
+          <LivingThemeBackdrop
+            atmosphere={themeConfig.atmosphere}
+            surface={themeConfig.surface}
+            lightIntensity={themeConfig.lightIntensity}
+          />
 
-          {/* Right Controls */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* TOP BAR: Brand + Google Auth / Cloud Status + Memory Book + Music + Theme + Liquid Cover + Light/Dark */}
+          <header className="sticky top-0 z-30 mx-auto w-full max-w-[1240px] px-2.5 pt-2.5 sm:px-6 sm:pt-3.5">
+            <div className="sanctuary-chrome flex items-center justify-between gap-1.5 rounded-[22px] px-2.5 py-2 sm:gap-2 sm:px-4.5 sm:py-2.5">
+              {/* Brand Mark (shrink-0 so "บ้านพักใจ" never truncates on 390px mobile) */}
+              <div className="flex shrink-0 items-center gap-1.5 sm:min-w-0 sm:gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] border border-[var(--accent-border)] bg-[var(--accent-soft)] sm:h-10 sm:w-10 sm:rounded-[13px]">
+                  <BrandCloudSealIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                </span>
+                <div>
+                  <h1 className="font-display text-[15px] leading-tight font-semibold tracking-tight whitespace-nowrap text-[var(--ink-primary)] sm:text-[19px]">
+                    บ้านพักใจ
+                  </h1>
+                  <p className="hidden truncate text-[11.5px] text-[var(--ink-muted)] sm:block">
+                    {authUser ? 'พื้นที่พักใจ · จำบนคลาวด์แล้ว' : 'พื้นที่พักใจส่วนตัว · โหมด Guest'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Controls */}
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* Google Login / Account Dropdown */}
             {authUser ? (
               <div ref={accountMenuRef} className="relative">
@@ -981,7 +1051,7 @@ export default function App() {
                   aria-expanded={isAccountMenuOpen}
                   aria-haspopup="menu"
                   aria-label="เมนูบัญชี Google"
-                  className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3.5"
+                  className="sanctuary-subtle glass-interactive inline-flex h-10 items-center gap-1 rounded-full px-1.5 py-1 text-[13px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:gap-2 sm:px-3.5 sm:py-1.5"
                 >
                   {safeAvatarUrl ? (
                     <img
@@ -1075,7 +1145,8 @@ export default function App() {
                 disabled={isAuthLoading}
                 onClick={handleGoogleSignIn}
                 aria-label="เข้าสู่ระบบด้วย Google"
-                className="sanctuary-elevated glass-interactive inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3.5"
+                title="เข้าสู่ระบบด้วย Google"
+                className="sanctuary-elevated glass-interactive inline-flex h-10 w-9 items-center justify-center gap-1.5 rounded-full px-0 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] min-[440px]:w-auto min-[440px]:px-2.5 sm:min-h-[42px] sm:px-3.5 sm:text-[13px]"
               >
                 {isAuthLoading ? (
                   <SpinnerRingIcon className="h-4 w-4 text-[var(--accent)]" />
@@ -1083,7 +1154,8 @@ export default function App() {
                   <GoogleGIcon className="h-4 w-4 shrink-0" />
                 )}
                 <span className="hidden md:inline">เข้าสู่ระบบด้วย Google</span>
-                <span className="md:hidden">เข้าสู่ระบบ</span>
+                <span className="hidden sm:inline md:hidden">เข้าสู่ระบบ</span>
+                <span className="hidden min-[440px]:inline sm:hidden">ล็อกอิน</span>
               </button>
             )}
 
@@ -1093,11 +1165,11 @@ export default function App() {
               onClick={() => setIsMemoryModalOpen(true)}
               aria-label={`สมุดความทรงจำ (${memories.length} รายการ)`}
               title="สมุดความทรงจำ"
-              className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3.5"
+              className="sanctuary-subtle glass-interactive inline-flex h-10 min-w-[36px] items-center justify-center gap-0.5 rounded-full px-1.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:min-w-[42px] sm:gap-1.5 sm:px-3.5 sm:text-[13px]"
             >
               <MemoryBookIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
               <span className="hidden lg:inline">ความทรงจำ</span>
-              <span className="text-[12px] font-semibold text-[var(--accent)] tabular-nums">
+              <span className="text-[11.5px] font-semibold text-[var(--accent)] tabular-nums sm:text-[12px]">
                 {memories.length}
               </span>
             </button>
@@ -1108,7 +1180,7 @@ export default function App() {
               onClick={() => setIsMusicOpen((o) => !o)}
               aria-label="เพลงผ่อนคลาย"
               aria-pressed={isAnyMusicActive}
-              className={`glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3.5 ${
+              className={`glass-interactive inline-flex h-10 w-9 items-center justify-center gap-1.5 rounded-full border px-0 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:min-w-[42px] sm:px-3.5 ${
                 isAnyMusicActive
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
                   : 'sanctuary-subtle text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
@@ -1127,10 +1199,22 @@ export default function App() {
               type="button"
               onClick={() => setIsThemeStudioOpen(true)}
               aria-label="ปรับแต่งธีมและแสงเงา"
-              className="sanctuary-subtle glass-interactive inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-3.5"
+              className="sanctuary-subtle glass-interactive inline-flex h-10 w-9 items-center justify-center gap-1.5 rounded-full px-0 py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:min-w-[42px] sm:px-3.5"
             >
               <PaletteLightIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
               <span className="hidden sm:inline">ธีม</span>
+            </button>
+
+            {/* Liquid Cover Hero Toggle */}
+            <button
+              type="button"
+              onClick={() => setShowHero(true)}
+              aria-label="หน้าปก Liquid"
+              title="หน้าปก Liquid"
+              className="sanctuary-subtle glass-interactive inline-flex h-10 w-9 items-center justify-center gap-1.5 rounded-full px-0 py-1.5 text-[13px] font-medium whitespace-nowrap text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:min-h-[42px] sm:w-auto sm:min-w-[42px] sm:px-3"
+            >
+              <GlassSurfaceIcon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span className="hidden xl:inline">หน้าปก Liquid</span>
             </button>
 
             {/* Quick Light / Dark Switch */}
@@ -1673,10 +1757,12 @@ export default function App() {
           </section>
         </div>
       </main>
+        </div>
+      )}
 
-      {/* Modals & Persistent 2-Tab Music Player */}
+      {/* Modals & Persistent 2-Tab Music Player (stay mounted across Hero <-> Chat transitions) */}
       <WelcomeProfileModal
-        isOpen={isProfileModalOpen}
+        isOpen={!showHero && isProfileModalOpen}
         initialProfile={userProfile}
         characterId={character.id}
         characterName={character.name}
@@ -1763,7 +1849,8 @@ export default function App() {
         onVolumeChange={handleVolumeChange}
         hasActiveYoutube={hasActiveYoutube}
         onYoutubeActiveChange={setHasActiveYoutube}
+        featuredPlayTrigger={featuredPlayTrigger}
       />
-    </div>
+    </>
   );
 }

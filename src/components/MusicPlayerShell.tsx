@@ -10,6 +10,7 @@ import {
   ExternalLinkIcon,
   MusicNoteIcon,
   PauseBarsIcon,
+  PhoneCareIcon,
   PlayTriangleIcon,
   RainDropIcon,
   ResetLoopIcon,
@@ -24,6 +25,16 @@ import {
   YoutubePlayIcon,
 } from './CustomIcons';
 
+export const FEATURED_PHONE_NUMBER_TRACK: MusicSearchItem = {
+  videoId: 'Sl9_iXdaBEQ',
+  title: 'โทรมาที่เบอร์นี้ (Phone Number)',
+  channel: 'BLVCKHEART (แบล็คฮาร์ท)',
+  duration: 'เพลงแนะนำ',
+  thumbnail: 'https://i.ytimg.com/vi/Sl9_iXdaBEQ/mqdefault.jpg',
+};
+
+const FEATURED_FALLBACK_QUERY = 'BLVCKHEART โทรมาที่เบอร์นี้';
+
 interface MusicPlayerShellProps {
   isOpen: boolean;
   onOpen: () => void;
@@ -34,9 +45,11 @@ interface MusicPlayerShellProps {
   onVolumeChange: (vol: number) => void;
   hasActiveYoutube: boolean;
   onYoutubeActiveChange: (active: boolean) => void;
+  featuredPlayTrigger?: number;
 }
 
 const QUICK_MOOD_CHIPS: string[] = [
+  'โทรมาที่เบอร์นี้ - BLVCKHEART',
   'เพลงไทยฟังสบาย',
   'Lo-fi อ่านหนังสือ',
   'เปียโนผ่อนคลาย',
@@ -168,6 +181,7 @@ export function MusicPlayerShell({
   volume,
   onVolumeChange,
   onYoutubeActiveChange,
+  featuredPlayTrigger = 0,
 }: MusicPlayerShellProps) {
   const [activeTab, setActiveTab] = useState<'youtube' | 'builtin'>('youtube');
 
@@ -200,6 +214,8 @@ export function MusicPlayerShell({
   const searchAbortRef = useRef<AbortController | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const volumeRef = useRef(volume);
+  const featuredFallbackAttemptedRef = useRef(false);
+  const lastHandledFeaturedTriggerRef = useRef(0);
 
   useEffect(() => {
     volumeRef.current = volume;
@@ -473,6 +489,36 @@ export function MusicPlayerShell({
     }
   }, [findNextPlayableTrack, playTrack]);
 
+  const searchAndPlayFeaturedFallback = useCallback(async () => {
+    setPlaybackStatus('loading');
+    setPlayerNotice('กำลังค้นหาเวอร์ชันที่ฝังได้ของ "โทรมาที่เบอร์นี้ — BLVCKHEART" ให้โดยอัตโนมัติ...');
+
+    try {
+      const response = await fetch(
+        `/api/music/search?q=${encodeURIComponent(FEATURED_FALLBACK_QUERY)}`
+      );
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = (await response.json()) as { results?: MusicSearchItem[] };
+      const items = Array.isArray(data.results) ? data.results : [];
+      const playable = items.filter(
+        (item) => item.videoId && !failedIdsRef.current.has(item.videoId)
+      );
+
+      if (playable.length > 0) {
+        setSearchResults(items);
+        setActiveQuery(FEATURED_FALLBACK_QUERY);
+        setHasSearchedOnce(true);
+        playTrack(playable[0], playable, { keepNotice: true });
+        return true;
+      }
+    } catch {
+      // fall through to standard queue fallback
+    }
+    return false;
+  }, [playTrack]);
+
   // Wire up onEnded & onError callbacks
   useEffect(() => {
     handleTrackEndedRef.current = () => {
@@ -489,6 +535,28 @@ export function MusicPlayerShell({
       }
 
       const isEmbedRestricted = errorCode === 101 || errorCode === 150 || errorCode === 100;
+
+      // Dedicated automatic fallback for featured track "โทรมาที่เบอร์นี้ (Phone Number) — BLVCKHEART"
+      if (
+        current.videoId === FEATURED_PHONE_NUMBER_TRACK.videoId &&
+        isEmbedRestricted &&
+        !featuredFallbackAttemptedRef.current
+      ) {
+        featuredFallbackAttemptedRef.current = true;
+        consecutiveSkipCountRef.current += 1;
+        void searchAndPlayFeaturedFallback().then((switched) => {
+          if (!switched) {
+            const fallbackNext = findNextPlayableTrack(current, CURATED_INITIAL_TRACKS);
+            if (fallbackNext) {
+              playTrack(fallbackNext, CURATED_INITIAL_TRACKS, { keepNotice: true });
+            } else {
+              setPlaybackStatus('error');
+            }
+          }
+        });
+        return;
+      }
+
       const list = queueRef.current;
       const nextTrack = findNextPlayableTrack(current, list);
 
@@ -514,7 +582,34 @@ export function MusicPlayerShell({
         );
       }
     };
-  }, [clearAutoSkipTimer, findNextPlayableTrack, handleNextTrack, playTrack]);
+  }, [
+    clearAutoSkipTimer,
+    findNextPlayableTrack,
+    handleNextTrack,
+    playTrack,
+    searchAndPlayFeaturedFallback,
+  ]);
+
+  const handlePlayFeaturedTrack = useCallback(() => {
+    featuredFallbackAttemptedRef.current = false;
+    if (failedIdsRef.current.has(FEATURED_PHONE_NUMBER_TRACK.videoId)) {
+      featuredFallbackAttemptedRef.current = true;
+      void searchAndPlayFeaturedFallback();
+      return;
+    }
+    playTrack(FEATURED_PHONE_NUMBER_TRACK, [
+      FEATURED_PHONE_NUMBER_TRACK,
+      ...CURATED_INITIAL_TRACKS,
+    ]);
+  }, [playTrack, searchAndPlayFeaturedFallback]);
+
+  // Allow Hero / top-level triggers to play "โทรมาที่เบอร์นี้ — BLVCKHEART" immediately
+  useEffect(() => {
+    if (featuredPlayTrigger > 0 && featuredPlayTrigger !== lastHandledFeaturedTriggerRef.current) {
+      lastHandledFeaturedTriggerRef.current = featuredPlayTrigger;
+      handlePlayFeaturedTrack();
+    }
+  }, [featuredPlayTrigger, handlePlayFeaturedTrack]);
 
   const performSearch = useCallback(async (rawQuery: string, autoPlayFirst = false) => {
     const trimmed = rawQuery.trim();
@@ -746,6 +841,77 @@ export function MusicPlayerShell({
               {/* TAB 1: YOUTUBE MUSIC SEARCH */}
               {activeTab === 'youtube' && (
                 <div className="space-y-4">
+                  {/* Featured Sanctuary Track Card: โทรมาที่เบอร์นี้ (Phone Number) — BLVCKHEART */}
+                  {(() => {
+                    const isFeaturedActive =
+                      activeTrack !== null &&
+                      (activeTrack.videoId === FEATURED_PHONE_NUMBER_TRACK.videoId ||
+                        activeTrack.title.includes('โทรมาที่เบอร์นี้'));
+                    return (
+                      <div className="sanctuary-elevated rounded-[20px] border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3.5 sm:p-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                          <TrackThumbnail
+                            src={FEATURED_PHONE_NUMBER_TRACK.thumbnail}
+                            alt={FEATURED_PHONE_NUMBER_TRACK.title}
+                            duration="แนะนำ"
+                            sizeClass="h-[74px] w-full sm:h-[76px] sm:w-[132px]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11.5px] font-semibold text-[var(--accent)]">
+                              เพลงแนะนำประจำบ้านพักใจ
+                            </p>
+                            <h3 className="font-display mt-0.5 truncate text-[15.5px] font-semibold text-[var(--ink-primary)] sm:text-[16.5px]">
+                              {FEATURED_PHONE_NUMBER_TRACK.title}
+                            </h3>
+                            <p className="truncate text-[12.5px] font-medium text-[var(--ink-secondary)]">
+                              {FEATURED_PHONE_NUMBER_TRACK.channel}
+                            </p>
+                            <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-secondary)]">
+                              ถ้าไม่สบายใจ ลองเปิดเพลงนี้ฟัง หรือโทรมาที่{' '}
+                              <a
+                                href="tel:0659126024"
+                                className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] underline decoration-[var(--accent-border)] underline-offset-2 tabular-nums hover:decoration-[var(--accent)]"
+                              >
+                                <PhoneCareIcon className="h-3 w-3 shrink-0" />
+                                <span>065-912-6024</span>
+                              </a>{' '}
+                              นะ
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isFeaturedActive) {
+                                  handleTogglePlayPause();
+                                } else {
+                                  handlePlayFeaturedTrack();
+                                }
+                              }}
+                              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-[var(--accent-fg)] shadow-xs transition-all hover:brightness-95 active:scale-[0.98] sm:w-auto"
+                            >
+                              {isFeaturedActive && playbackStatus === 'loading' ? (
+                                <SpinnerRingIcon className="h-4 w-4" />
+                              ) : isFeaturedActive && playbackStatus === 'playing' ? (
+                                <PauseBarsIcon className="h-4 w-4" />
+                              ) : (
+                                <PlayTriangleIcon className="h-4 w-4" />
+                              )}
+                              <span>
+                                {isFeaturedActive && playbackStatus === 'playing'
+                                  ? 'หยุดชั่วคราว'
+                                  : isFeaturedActive && playbackStatus === 'loading'
+                                    ? 'กำลังเปิด...'
+                                    : 'เปิดฟังเลย'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Single Unified Search Bar (Song/Artist/Genre + Direct YouTube URL) */}
                   <form
                     onSubmit={(e) => {
@@ -1114,13 +1280,13 @@ export function MusicPlayerShell({
         <div
           className={
             showMiniVideo
-              ? 'fixed right-3 bottom-[84px] z-[60] w-[224px] overflow-hidden rounded-[18px] border border-[var(--border-strong)] bg-black shadow-xl transition-opacity sm:right-5 sm:bottom-[86px] sm:w-[272px]'
-              : 'pointer-events-none fixed right-2 bottom-2 -z-10 h-[112px] w-[200px] overflow-hidden opacity-[0.005]'
+              ? 'fixed right-3 bottom-[92px] z-[80] w-[224px] overflow-hidden rounded-[18px] border border-white/20 bg-black shadow-2xl sm:right-5 sm:bottom-[92px] sm:w-[280px]'
+              : 'pointer-events-none fixed -right-[9999px] -bottom-[9999px] z-0 h-[1px] w-[1px] overflow-hidden opacity-0'
           }
           aria-hidden={!showMiniVideo}
         >
           {showMiniVideo && (
-            <div className="flex items-center justify-between gap-2 bg-black/85 px-2.5 py-1.5 text-[11px] text-white/90">
+            <div className="flex items-center justify-between gap-2 bg-black/90 px-2.5 py-1.5 text-[11px] text-white/95">
               <span className="truncate font-medium">{activeTrack.title}</span>
               <div className="flex shrink-0 items-center gap-1.5">
                 <a
@@ -1146,8 +1312,8 @@ export function MusicPlayerShell({
             </div>
           )}
 
-          {/* Persistent iframe mount host (always >= 200x112px so browsers allow playback) */}
-          <div className={showMiniVideo ? 'aspect-video w-full bg-black' : 'h-[112px] w-[200px] bg-black'}>
+          {/* Persistent iframe mount host (inner box stays 200x112 so audio never pauses, while outer box clips to 1x1 opacity-0 off-screen when hidden) */}
+          <div className={showMiniVideo ? 'relative z-10 aspect-video w-full bg-black' : 'h-[112px] w-[200px] bg-black'}>
             {useDirectIframeFallback && directFallbackEmbedUrl ? (
               <iframe
                 key={directFallbackEmbedUrl}
@@ -1167,7 +1333,7 @@ export function MusicPlayerShell({
 
       {/* Persistent Bottom Mini-Player Control Bar (Clear Luminous Liquid Glass Chrome) */}
       {isAnyAudioPlaying && (
-        <div className="fixed right-3 bottom-3 left-3 z-[55] mx-auto max-w-[1160px] pb-[env(safe-area-inset-bottom)]">
+        <div className="fixed right-3 bottom-3 left-3 z-[70] mx-auto max-w-[1160px] pb-[env(safe-area-inset-bottom)]">
           <div className="sanctuary-chrome flex flex-col gap-2 rounded-[22px] px-3.5 py-2.5 sm:px-4">
             {/* Compact inline error / auto-skip notice inside Mini-Bar when modal is closed */}
             {!isOpen && playerNotice && activeTrack && (
