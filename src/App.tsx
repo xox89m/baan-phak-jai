@@ -2035,15 +2035,6 @@ export default function App() {
                     <p className="font-display truncate text-[15.5px] font-semibold text-[var(--ink-primary)] dark:text-white">
                       {activeCompanionName}
                     </p>
-                    {authUser && chatMode === 'admin' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-[var(--accent)]">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
-                          aria-hidden="true"
-                        />
-                        <span>กำลังคุยสดกับแอดมิน</span>
-                      </span>
-                    )}
                     {isCloudSyncing && (
                       <span className="truncate text-[11.5px] text-[var(--ink-muted)] dark:text-white/70">
                         กำลังซิงค์...
@@ -2083,8 +2074,10 @@ export default function App() {
                 {messages.map((msg) => {
                   const isUser = msg.role === 'user';
                   const msgChar = getCharacterProfile(msg.characterId ?? character.id);
-                  const isNamedAdmin =
-                    !isUser && msg.senderType === 'admin' && Boolean(msg.senderName?.trim());
+                  const explicitSenderName =
+                    !isUser && Boolean(msg.senderName && msg.senderName.trim().length > 0)
+                      ? msg.senderName!.trim()
+                      : null;
                   return (
                     <div
                       key={msg.id}
@@ -2105,10 +2098,10 @@ export default function App() {
                         <div className="max-w-[92%] sm:max-w-[84%]">
                           <div className="journal-ruled-paper sanctuary-elevated rounded-[22px] rounded-tl-[6px] px-5 py-4 shadow-xs sm:px-6 sm:py-4.5">
                             <div className="mb-2 flex items-center justify-between gap-3">
-                              {isNamedAdmin ? (
+                              {explicitSenderName ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-display text-[12px] font-semibold text-[var(--accent)]">
                                   <AdminCareIcon className="h-3.5 w-3.5 shrink-0" />
-                                  <span>{msg.senderName}</span>
+                                  <span>{explicitSenderName}</span>
                                 </span>
                               ) : (
                                 <span className="font-display text-[13px] font-semibold text-[var(--accent)]">
@@ -2160,13 +2153,9 @@ export default function App() {
 
                 {!isReplying && isAdminTyping && (
                   <div className="animate-fade-up flex flex-col items-start">
-                    <div className="sanctuary-subtle inline-flex items-center gap-2.5 rounded-[20px] rounded-tl-[6px] px-4 py-2.5 text-[13.5px] text-[var(--ink-secondary)]">
-                      <span className="inline-flex items-center gap-1" aria-hidden="true">
-                        <span className="typing-dot typing-dot-1 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                        <span className="typing-dot typing-dot-2 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                        <span className="typing-dot typing-dot-3 h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                      </span>
-                      <span className="font-prose">กำลังพิมพ์...</span>
+                    <div className="sanctuary-subtle inline-flex items-center gap-2 rounded-[20px] rounded-tl-[6px] px-4 py-2.5 text-[13.5px] text-[var(--ink-secondary)]">
+                      <CharacterAvatarIcon characterId={character.id} className="h-5.5 w-5.5" />
+                      <span className="font-prose">{activeCompanionName} กำลังพิมพ์...</span>
                     </div>
                   </div>
                 )}
@@ -2217,9 +2206,7 @@ export default function App() {
                   className="flex items-end gap-2"
                 >
                   <label htmlFor="chat-reply-input" className="sr-only">
-                    {authUser && chatMode === 'admin'
-                      ? 'พิมพ์ข้อความคุยสดกับแอดมิน'
-                      : `พิมพ์ข้อความคุยกับ${activeCompanionName}`}
+                    {`พิมพ์ข้อความคุยกับ${activeCompanionName}`}
                   </label>
                   <textarea
                     ref={chatInputRef}
@@ -2236,9 +2223,7 @@ export default function App() {
                     placeholder={
                       isVoiceListening
                         ? 'กำลังฟังเสียงพูดภาษาไทย...'
-                        : authUser && chatMode === 'admin'
-                          ? 'พิมพ์คุยสดกับเจ้าของบ้านพักใจ...'
-                          : `พิมพ์คุยกับ${activeCompanionName}...`
+                        : `พิมพ์คุยกับ${activeCompanionName}...`
                     }
                     className="prose-reading ios26-pill-btn max-h-32 min-h-[48px] flex-1 resize-none rounded-full px-5 py-2.5 text-[15px] text-[var(--ink-primary)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none dark:text-white dark:placeholder-white/65"
                   />

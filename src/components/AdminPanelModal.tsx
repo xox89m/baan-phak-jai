@@ -275,11 +275,12 @@ export function AdminPanelModal({
     setIsSending(true);
     setErrorNotice(null);
     try {
+      const explicitSenderName = persona === 'owner' ? 'เจ้าของบ้านพักใจ' : null;
       await adminSendMessage({
         targetUid: selectedRoom.uid,
         text: trimmed,
         companionId: selectedRoom.companionId,
-        persona,
+        senderName: explicitSenderName,
       });
       setReplyText('');
     } catch {
@@ -601,9 +602,9 @@ export function AdminPanelModal({
                       const senderBadge = isUser
                         ? 'ผู้ใช้'
                         : isAdminMsg
-                          ? msg.senderName
-                            ? `แอดมิน · ${msg.senderName}`
-                            : 'แอดมิน · ในนามน้อง'
+                          ? msg.senderName && msg.senderName.trim().length > 0
+                            ? `แอดมิน (${msg.senderName.trim()})`
+                            : 'แอดมิน (ในนามน้อง)'
                           : 'AI';
 
                       return (

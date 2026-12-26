@@ -1233,10 +1233,15 @@ export async function adminSendMessage(params: {
   targetUid: string;
   text: string;
   companionId: CharacterId;
-  persona: 'owner' | 'companion';
+  senderName: string | null;
 }): Promise<void> {
   const trimmed = params.text.trim().slice(0, 3000);
   if (!trimmed) return;
+
+  const normalizedSenderName =
+    typeof params.senderName === 'string' && params.senderName.trim().length > 0
+      ? params.senderName.trim().slice(0, 60)
+      : null;
 
   const messagesCol = collection(db, 'users', params.targetUid, 'messages');
   try {
@@ -1249,7 +1254,7 @@ export async function adminSendMessage(params: {
       emotion: 'hugging',
       topic: null,
       senderType: 'admin',
-      senderName: params.persona === 'owner' ? 'เจ้าของบ้านพักใจ' : null,
+      senderName: normalizedSenderName,
     });
   } catch (error) {
     logFirestoreError(error, FirestoreOperationType.CREATE, `users/${params.targetUid}/messages`);
